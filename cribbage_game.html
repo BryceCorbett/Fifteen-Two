@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cribbage — play vs the AI</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MCA2MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImRlY2sgb2YgY2FyZHMiPgogIDwhLS0gZmFubmVkIHN0YWNrIG9mIHdoaXRlIGNhcmRzIC0tPgogIDxnIHN0cm9rZT0iIzFhMjIzMyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxyZWN0IHg9IjciICB5PSIxNiIgd2lkdGg9IjI4IiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoLTE0IDIxIDM1KSIvPgogICAgPHJlY3QgeD0iMTMiIHk9IjEzIiB3aWR0aD0iMjgiIGhlaWdodD0iMzgiIHJ4PSI0IiBmaWxsPSIjZmZmZmZmIiB0cmFuc2Zvcm09InJvdGF0ZSgtNCAyNyAzMikiLz4KICAgIDxyZWN0IHg9IjE4IiB5PSIxMSIgd2lkdGg9IjI4IiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoNyAzMiAzMCkiLz4KICA8L2c+CiAgPCEtLSB0b3AgY2FyZCBmYWNlOiByZWQgaGVhcnQgKyBjb3JuZXIgaW5kZXggLS0+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoNyAzMiAzMCkiPgogICAgPHRleHQgeD0iMjEiIHk9IjIyIiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjkiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNjNjI4MjgiPkE8L3RleHQ+CiAgICA8cGF0aCBkPSJNMzIgNDEgQyAyMiAzMywgMjUgMjIsIDMyIDI4IEMgMzkgMjIsIDQyIDMzLCAzMiA0MSBaIiBmaWxsPSIjYzYyODI4IiBzdHJva2U9IiNhMDFkMWQiIHN0cm9rZS13aWR0aD0iMC42Ii8+CiAgPC9nPgo8L3N2Zz4K">
+<style>
+  :root { --bg:#0f1420; --panel:#19202e; --ink:#e8edf5; --muted:#9aa7bd; --line:#2a3447;
+          --accent:#2c7fb8; --good:#5ad07f; --bad:#ff6f6f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,
+         BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:940px; margin:0 auto; padding:18px 16px 60px; }
+  h1 { font-size:22px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 14px; }
+
+  .scores { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .score { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 14px; min-width:120px; }
+  .score .n { font-size:26px; font-weight:700; }
+  .score.deal { outline:2px solid var(--accent); }
+  .pegboard { flex:1; min-width:240px; }
+  .track { position:relative; height:12px; background:#0c1119; border:1px solid var(--line);
+           border-radius:7px; margin:4px 0; overflow:hidden; }
+  .track > span { position:absolute; left:0; top:0; bottom:0; border-radius:7px; }
+  .track.you > span { background:var(--good); }
+  .track.ai  > span { background:#7fb2e6; }
+  .tlabel { font-size:11px; color:var(--muted); }
+
+  .area { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:12px 0; }
+  .area h2 { font-size:13px; color:var(--muted); margin:0 0 8px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .cards { display:flex; gap:8px; flex-wrap:wrap; min-height:78px; align-items:center; }
+
+  /* card faces */
+  .card { position:relative; width:54px; height:74px; border-radius:8px; background:#f6f7fb; color:#1a1a1a;
+          border:1px solid #c7d0e0; box-shadow:0 1px 2px rgba(0,0,0,.4); user-select:none; }
+  .card.red { color:#c0392b; }
+  .card .corner { position:absolute; font-size:12px; font-weight:700; line-height:1; text-align:center; }
+  .card .corner.tl { top:4px; left:5px; }
+  .card .corner.br { bottom:4px; right:5px; transform:rotate(180deg); }
+  .card .pip { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:26px; }
+  .card.back { background:repeating-linear-gradient(45deg,#22304a,#22304a 7px,#2d3e5e 7px,#2d3e5e 14px);
+               border-color:#3a4d73; }
+  .card.play { cursor:pointer; transition:transform .08s; }
+  .card.play:hover { transform:translateY(-5px); border-color:var(--accent); }
+  .card.sel { outline:3px solid var(--good); transform:translateY(-8px); }
+  .card.hint { box-shadow:0 0 0 3px var(--good), 0 1px 2px rgba(0,0,0,.4); }
+  .card.sm { width:52px; height:70px; }
+  .card.sm .pip { font-size:25px; }
+
+  .mid { display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
+  .pill { background:#202a3b; border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .pill .n { font-size:22px; font-weight:700; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 16px; font-size:14px; cursor:pointer; }
+  button.ghost { background:#2a3447; }
+  button:disabled { opacity:.4; cursor:default; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  label.chk { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; cursor:pointer; }
+  .hintbar { color:var(--good); font-size:14px; min-height:20px; margin-top:8px; }
+  .status { font-weight:600; margin-top:6px; min-height:22px; }
+  #log { background:#0c1119; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+         height:150px; overflow:auto; font-size:13px; color:#cdd6e6; margin-top:12px; }
+  #log div { margin:2px 0; } #log .you { color:var(--good); } #log .ai { color:#7fb2e6; } #log .sys { color:var(--muted); }
+
+  /* Overlays: start screen + victory screen */
+  .overlay { position:fixed; inset:0; background:rgba(8,11,18,.82); display:none;
+             align-items:flex-start; justify-content:center; overflow:auto; z-index:50; padding:40px 16px; }
+  .overlay.show { display:flex; }
+  .modal { background:var(--panel); border:1px solid var(--line); border-radius:14px;
+           padding:22px 24px; max-width:520px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,.55); }
+  .modal.wide { max-width:680px; }
+  .modal h2 { margin:0 0 12px; font-size:22px; }
+  .tabbar { display:flex; gap:8px; margin-bottom:14px; border-bottom:1px solid var(--line); }
+  .tab { background:transparent; color:var(--muted); border:0; border-bottom:2px solid transparent;
+         border-radius:0; padding:8px 12px; font-size:14px; }
+  .tab.active { color:var(--ink); border-bottom-color:var(--accent); }
+  .howto { font-size:13.5px; color:#cdd6e6; line-height:1.6; max-height:50vh; overflow:auto; padding-right:6px; }
+  .howto h3 { font-size:14px; margin:14px 0 4px; color:var(--ink); }
+  .howto ul { margin:4px 0; padding-left:18px; } .howto li { margin:2px 0; }
+  .coin { font-size:16px; font-weight:600; margin:14px 0; min-height:24px; color:var(--good); }
+  .vtable { width:100%; border-collapse:collapse; font-size:13px; margin:8px 0 4px; }
+  .vtable th, .vtable td { padding:5px 8px; border-bottom:1px solid var(--line); text-align:right; }
+  .vtable th:first-child, .vtable td:first-child { text-align:left; }
+  .vtable td.cyou { color:var(--good); } .vtable td.cai { color:#7fb2e6; }
+  .vsec { margin:16px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .vhi { background:#202a3b; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:6px 0; font-size:13.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cribbage — you vs the AI</h1>
+  <p class="sub">First to 121. Turn on hints for help.</p>
+
+  <div class="scores">
+    <div class="score" id="scoreYou"><div>You</div><div class="n" id="youN">0</div></div>
+    <div class="score" id="scoreAi"><div>AI</div><div class="n" id="aiN">0</div></div>
+    <div class="pegboard">
+      <div class="tlabel">You</div><div class="track you"><span id="trYou"></span></div>
+      <div class="tlabel">AI</div><div class="track ai"><span id="trAi"></span></div>
+    </div>
+    <div class="pill" style="display:flex;align-items:center">Dealer:&nbsp;<b id="dealerName">—</b></div>
+  </div>
+
+  <div class="area">
+    <h2>AI hand</h2>
+    <div class="cards" id="aiCards"></div>
+  </div>
+
+  <div class="area">
+    <h2>Table</h2>
+    <div class="mid">
+      <div class="pill">Cut</div>
+      <div id="cutWrap" class="cards" style="min-height:0"></div>
+      <div class="pill">Count: <span class="n" id="count">0</span></div>
+      <div style="flex:1">
+        <div class="tlabel">Pile</div>
+        <div class="cards" id="pile" style="min-height:60px"></div>
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="area">
+    <h2>Your hand</h2>
+    <div class="cards" id="youCards"></div>
+    <div class="row">
+      <button id="actBtn">New game</button>
+      <button id="hintBtn" class="ghost">Hint</button>
+      <label class="chk"><input type="checkbox" id="autoHint" autocomplete="off"> Auto-hint</label>
+    </div>
+    <div class="hintbar" id="hintBar"></div>
+  </div>
+
+  <div class="area" id="countArea" style="display:none">
+    <h2>The count</h2>
+    <div id="countBody"></div>
+  </div>
+
+  <div id="log"></div>
+</div>
+
+<!-- Start screen: How-to-play + Start (coin flip) -->
+<div class="overlay" id="startOverlay">
+  <div class="modal">
+    <h2>Cribbage — you vs the AI</h2>
+    <div class="tabbar">
+      <button class="tab active" id="tabStartBtn" data-tab="start">Start game</button>
+      <button class="tab" id="tabHowBtn" data-tab="howto">How to play</button>
+    </div>
+    <div class="tabpane" id="paneStart">
+      <p style="color:var(--muted);font-size:13.5px">First to <b>121</b> wins.
+      A coin flip decides who deals first (the non-dealer leads the pegging).</p>
+      <div style="margin:10px 0">
+        <div class="tlabel" style="margin-bottom:4px">AI difficulty</div>
+        <label class="chk" style="display:inline-flex;margin-right:16px"><input type="radio" name="diff" value="hard" checked> Hard — plans ahead (sampled minimax)</label>
+        <label class="chk" style="display:inline-flex"><input type="radio" name="diff" value="easy"> Easy — greedy</label>
+      </div>
+      <div class="coin" id="coinResult"></div>
+      <button id="startBtn">Flip coin &amp; start</button>
+    </div>
+    <div class="tabpane howto" id="paneHowto" style="display:none">
+      <h3>Setup &amp; object</h3>
+      Two players race to <b>121</b>. Each is dealt 6 cards and throws 2 to the
+      <b>crib</b> (a bonus 4-card hand that belongs to the dealer). The non-dealer
+      cuts a starter; if it's a Jack the dealer pegs 2 ("his heels").
+      <h3>The play (pegging)</h3>
+      The non-dealer leads; you alternate playing cards, calling a running total
+      that may never pass <b>31</b>. You peg for:
+      <ul>
+        <li>making the count <b>15</b> (2) or <b>31</b> (2)</li>
+        <li><b>pairs</b> (2), trips (6), four-of-a-kind (12)</li>
+        <li><b>runs</b> of 3+ (1 per card)</li>
+        <li>the <b>last card</b> or a <b>"go"</b> (1)</li>
+      </ul>
+      Can't play without busting 31? You say "go."
+      <h3>The show</h3>
+      Hands are counted non-dealer first, then dealer, then the crib — each with
+      the starter: <b>fifteens</b> (2 each), <b>pairs</b> (2), <b>runs</b>,
+      <b>flush</b> (4, or 5 if the starter matches), and <b>nobs</b> (the Jack of
+      the starter's suit, 1).
+      <h3>This app</h3>
+      Click two cards then <b>Throw</b> to discard. During pegging, click a card
+      to play it. Turn on <b>auto-hint</b> for coaching. At the end you'll get a
+      full stats breakdown you can export as CSV.
+    </div>
+  </div>
+</div>
+
+<!-- Victory screen: end-of-game stats + CSV export -->
+<div class="overlay" id="victoryOverlay">
+  <div class="modal wide">
+    <h2 id="vTitle">Game over</h2>
+    <div id="vBody"></div>
+    <div class="row">
+      <button id="vCsv" class="ghost">Export moves (CSV)</button>
+      <button id="vAgain">New game</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Engine — same scoring/pegging/greedy logic as the package + dashboard.
+const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const SUITS = ["S","H","D","C"];
+const SUIT_SYM = { S:"♠", H:"♥", D:"♦", C:"♣" };
+const SUIT_NAME = { S:"Spades", H:"Hearts", D:"Diamonds", C:"Clubs" };
+const RANK_NAME = ["Ace","2","3","4","5","6","7","8","9","10","Jack","Queen","King"];
+const RED = new Set(["H","D"]);
+const val = r => Math.min(r, 10);
+const cname = c => RANKS[c.rank - 1] + c.suit;
+// Full spoken name, e.g. "3 of Diamonds" — used in all chat/log/hint text.
+const fname = c => RANK_NAME[c.rank - 1] + " of " + SUIT_NAME[c.suit];
+
+// Exact expected crib value by rank pair (from analysis/crib_safety.csv).
+const CRIB = [
+ [5.53,4.43,4.55,5.46,5.73,4.25,4.07,4.12,4.03,3.95,4.19,3.85,3.74],
+ [4.43,5.83,6.83,4.84,5.76,4.36,4.28,4.23,4.13,4.06,4.30,3.96,3.85],
+ [4.55,6.83,6.16,5.49,6.42,4.27,4.35,4.28,4.11,4.14,4.38,4.04,3.93],
+ [5.46,4.84,5.49,6.14,6.99,4.96,4.17,4.30,4.20,4.14,4.37,4.03,3.93],
+ [5.73,5.76,6.42,6.99,8.99,7.09,6.41,5.75,5.73,7.02,7.26,6.92,6.81],
+ [4.25,4.36,4.27,4.96,7.09,6.29,5.53,4.89,5.57,3.83,4.07,3.73,3.62],
+ [4.07,4.28,4.35,4.17,6.41,5.53,6.11,6.76,4.35,3.72,4.02,3.68,3.57],
+ [4.12,4.23,4.28,4.30,5.75,4.89,6.76,5.63,4.93,4.30,3.94,3.66,3.55],
+ [4.03,4.13,4.11,4.20,5.73,5.57,4.35,4.93,5.53,4.84,4.48,3.55,3.50],
+ [3.95,4.06,4.14,4.14,7.02,3.83,3.72,4.30,4.84,5.46,5.04,4.11,3.41],
+ [4.19,4.30,4.38,4.37,7.26,4.07,4.02,3.94,4.48,5.04,5.93,5.01,4.30],
+ [3.85,3.96,4.04,4.03,6.92,3.73,3.68,3.66,3.55,4.11,5.01,5.25,3.96],
+ [3.74,3.85,3.93,3.93,6.81,3.62,3.57,3.55,3.50,3.41,4.30,3.96,5.03]
+];
+
+function fullDeck() {
+  const d = [];
+  for (const s of SUITS) for (let r = 1; r <= 13; r++) d.push({ rank: r, suit: s, id: r + s });
+  return d;
+}
+function shuffle(a, rnd) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function scoreHand(hand, starter, isCrib) {
+  const all = starter ? hand.concat([starter]) : hand.slice(), n = all.length;
+  let pts = 0;
+  for (let m = 1; m < (1 << n); m++) {
+    let s = 0, c = 0;
+    for (let i = 0; i < n; i++) if (m & (1 << i)) { s += val(all[i].rank); c++; }
+    if (c >= 2 && s === 15) pts += 2;
+  }
+  const cnt = {};
+  all.forEach(c => cnt[c.rank] = (cnt[c.rank] || 0) + 1);
+  Object.values(cnt).forEach(k => { if (k >= 2) pts += k * (k - 1); });
+  const rk = Object.keys(cnt).map(Number).sort((a, b) => a - b);
+  let i = 0;
+  while (i < rk.length) {
+    let j = i;
+    while (j + 1 < rk.length && rk[j + 1] === rk[j] + 1) j++;
+    const len = j - i + 1;
+    if (len >= 3) { let mult = 1; for (let k = i; k <= j; k++) mult *= cnt[rk[k]]; pts += len * mult; }
+    i = j + 1;
+  }
+  if (new Set(hand.map(c => c.suit)).size === 1) {
+    if (starter && starter.suit === hand[0].suit) pts += 5;
+    else if (!isCrib) pts += 4;
+  }
+  if (starter) for (const c of hand) if (c.rank === 11 && c.suit === starter.suit) { pts += 1; break; }
+  return pts;
+}
+
+function pegPoints(pile, count) {
+  let pts = 0;
+  if (count === 15) pts += 2;
+  if (count === 31) pts += 2;
+  const last = pile[pile.length - 1].rank;
+  let same = 0;
+  for (let i = pile.length - 1; i >= 0; i--) { if (pile[i].rank === last) same++; else break; }
+  if (same >= 2) pts += same * (same - 1);
+  for (let len = pile.length; len > 2; len--) {
+    const tail = pile.slice(pile.length - len).map(c => c.rank).sort((a, b) => a - b);
+    let ok = true;
+    for (let k = 1; k < tail.length; k++) if (tail[k] === tail[k - 1]) { ok = false; break; }
+    if (ok && tail[tail.length - 1] - tail[0] === len - 1) { pts += len; break; }
+  }
+  return pts;
+}
+
+function choosePlay(hand, pile, count) {
+  const legal = hand.filter(c => count + val(c.rank) <= 31);
+  if (!legal.length) return null;
+  const sc = c => {
+    const nc = count + val(c.rank);
+    let tb = 0;
+    if (nc === 5 || nc === 21) tb -= 1;
+    if (c.rank === 5) tb -= 0.3;
+    tb -= val(c.rank) * 0.01;
+    return [pegPoints(pile.concat([c]), nc), tb];
+  };
+  let best = legal[0], bs = sc(best);
+  for (const c of legal) { const s = sc(c); if (s[0] > bs[0] || (s[0] === bs[0] && s[1] > bs[1])) { best = c; bs = s; } }
+  return best;
+}
+
+function bestDiscard(hand, isDealer) {
+  const held = new Set(hand.map(c => c.id));
+  const unseen = fullDeck().filter(c => !held.has(c.id));
+  let best = null, bestVal = -1e9;
+  for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) {
+    const throw2 = [hand[a], hand[b]];
+    const keep = hand.filter((_, i) => i !== a && i !== b);
+    let s = 0; for (const st of unseen) s += scoreHand(keep, st, false);
+    const total = s / unseen.length + (isDealer ? 1 : -1) * CRIB[throw2[0].rank - 1][throw2[1].rank - 1];
+    if (total > bestVal) { bestVal = total; best = { keep, throw: throw2 }; }
+  }
+  return best;
+}
+
+// Headless AI-vs-AI self-play, used by the Node smoke test to validate the rules.
+function simulateGame(seed) {
+  let a = (seed >>> 0) || 1;
+  const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const score = [0, 0];
+  let dealer = Math.floor(rnd() * 2), guard = 0;
+  while (score[0] < 121 && score[1] < 121 && guard++ < 200) {
+    const deck = shuffle(fullDeck(), rnd);
+    const hands = [deck.slice(0, 6), deck.slice(6, 12)];
+    const cut = deck[12], pone = 1 - dealer;
+    const kept = [null, null], crib = [];
+    for (const p of [0, 1]) { const d = bestDiscard(hands[p], p === dealer); kept[p] = d.keep; crib.push(...d.throw); }
+    if (cut.rank === 11) { score[dealer] += 2; if (score[dealer] >= 121) break; }
+    const rem = [kept[0].slice(), kept[1].slice()];
+    let turn = pone, pile = [], count = 0, last = null;
+    while (rem[0].length || rem[1].length) {
+      const opp = 1 - turn;
+      const legal = rem[turn].filter(c => count + val(c.rank) <= 31);
+      if (legal.length) {
+        const card = choosePlay(rem[turn], pile, count);
+        rem[turn] = rem[turn].filter(c => c.id !== card.id);
+        pile.push(card); count += val(card.rank); last = turn;
+        score[turn] += pegPoints(pile, count);
+        if (score[turn] >= 121) return score;
+        if (count === 31) { pile = []; count = 0; last = null; turn = opp; }
+        else if (!(rem[0].length || rem[1].length)) { score[turn] += 1; break; }
+        else turn = opp;
+      } else {
+        const oppLegal = rem[opp].filter(c => count + val(c.rank) <= 31);
+        if (!oppLegal.length) { if (last !== null && count !== 31) score[last] += 1; turn = last !== null ? 1 - last : opp; pile = []; count = 0; last = null; }
+        else turn = opp;
+      }
+    }
+    if (Math.max(...score) >= 121) break;
+    score[pone] += scoreHand(kept[pone], cut, false); if (score[pone] >= 121) break;
+    score[dealer] += scoreHand(kept[dealer], cut, false); if (score[dealer] >= 121) break;
+    score[dealer] += scoreHand(crib, cut, true); if (score[dealer] >= 121) break;
+    dealer = 1 - dealer;
+  }
+  return score;
+}
+
+// Exact perfect-information pegging minimax (both hands known). Net = P0 - P1.
+function pegMinimax(rem0, rem1, turn, pile, count, last, memo) {
+  if (!rem0.length && !rem1.length) return 0;
+  const key = rem0.map(c => c.id).join(",") + "|" + rem1.map(c => c.id).join(",") +
+              "|" + pile.map(c => c.rank).join("-") + "|" + count + "|" + turn + "|" + last;
+  if (memo[key] !== undefined) return memo[key];
+  const opp = 1 - turn, mover = turn === 0 ? rem0 : rem1;
+  const legal = mover.filter(c => count + val(c.rank) <= 31);
+  let result;
+  if (!legal.length) {
+    const other = turn === 0 ? rem1 : rem0;
+    if (!other.filter(c => count + val(c.rank) <= 31).length) {   // neither can play
+      let net = 0;
+      if (last !== null && count !== 31) net += last === 0 ? 1 : -1;
+      const nxt = last !== null ? 1 - last : opp;
+      result = net + pegMinimax(rem0, rem1, nxt, [], 0, null, memo);
+    } else result = pegMinimax(rem0, rem1, opp, pile, count, last, memo);  // say "go"
+  } else {
+    const nets = [];
+    for (const c of legal) {
+      const nc = count + val(c.rank), signed = (turn === 0 ? 1 : -1) * pegPoints(pile.concat([c]), nc);
+      const n0 = turn === 0 ? rem0.filter(x => x.id !== c.id) : rem0;
+      const n1 = turn === 1 ? rem1.filter(x => x.id !== c.id) : rem1;
+      let sub;
+      if (nc === 31) sub = signed + pegMinimax(n0, n1, opp, [], 0, null, memo);
+      else if (!n0.length && !n1.length) sub = signed + (turn === 0 ? 1 : -1);
+      else sub = signed + pegMinimax(n0, n1, opp, pile.concat([c]), nc, turn, memo);
+      nets.push(sub);
+    }
+    result = turn === 0 ? Math.max(...nets) : Math.min(...nets);
+  }
+  memo[key] = result;
+  return result;
+}
+
+// Expected points lost on one pegging choice vs optimal (mover's perspective).
+function pegLoss(rem0, rem1, turn, pile, count, last, chosen) {
+  const mover = turn === 0 ? rem0 : rem1;
+  const legal = mover.filter(c => count + val(c.rank) <= 31);
+  if (legal.length < 2) return 0;   // forced moves aren't decisions
+  const memo = {}, sign = turn === 0 ? 1 : -1;
+  let best = -1e9, got = 0;
+  for (const c of legal) {
+    const nc = count + val(c.rank), signed = (turn === 0 ? 1 : -1) * pegPoints(pile.concat([c]), nc);
+    const n0 = turn === 0 ? rem0.filter(x => x.id !== c.id) : rem0;
+    const n1 = turn === 1 ? rem1.filter(x => x.id !== c.id) : rem1;
+    let sub;
+    if (nc === 31) sub = signed + pegMinimax(n0, n1, 1 - turn, [], 0, null, memo);
+    else if (!n0.length && !n1.length) sub = signed + (turn === 0 ? 1 : -1);
+    else sub = signed + pegMinimax(n0, n1, 1 - turn, pile.concat([c]), nc, turn, memo);
+    const fromMover = sign * sub;
+    if (fromMover > best) best = fromMover;
+    if (c.id === chosen.id) got = fromMover;
+  }
+  return Math.max(best - got, 0);
+}
+
+// k distinct random items from arr (Fisher-Yates prefix).
+function sampleK(arr, k, rng) {
+  const a = arr.slice();
+  for (let i = 0; i < k; i++) { const j = i + Math.floor(rng() * (a.length - i)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, k);
+}
+
+// Stronger AI: imperfect-information expectimax — average the exact minimax
+// value over opponent hands sampled from the unseen cards, pick the best net.
+// seenCards = the AI's 6 dealt + cut + whole pile; oppRemCount = opp's card count.
+function smartPlay(remSelf, me, pile, count, last, seenCards, oppRemCount, samples, rng) {
+  const legal = remSelf.filter(c => count + val(c.rank) <= 31);
+  if (legal.length <= 1) return legal[0] || null;
+  rng = rng || Math.random; samples = samples || 40;
+  const seen = new Set(seenCards.map(c => c.id));
+  const unseen = fullDeck().filter(c => !seen.has(c.id));
+  const sign = me === 0 ? 1 : -1;
+  const oppHands = [];
+  for (let s = 0; s < samples; s++) oppHands.push(sampleK(unseen, oppRemCount, rng));
+
+  let best = legal[0], bestVal = -1e9;
+  for (const c of legal) {
+    let tot = 0;
+    const nc = count + val(c.rank);
+    const immP0P1 = sign * pegPoints(pile.concat([c]), nc);   // contribution in P0-P1 terms
+    for (const opp of oppHands) {
+      let rem0 = me === 0 ? remSelf : opp, rem1 = me === 0 ? opp : remSelf;
+      const n0 = me === 0 ? rem0.filter(x => x.id !== c.id) : rem0;
+      const n1 = me === 1 ? rem1.filter(x => x.id !== c.id) : rem1;
+      const memo = {};
+      let netP0P1;
+      if (nc === 31) netP0P1 = immP0P1 + pegMinimax(n0, n1, 1 - me, [], 0, null, memo);
+      else if (!n0.length && !n1.length) netP0P1 = immP0P1 + (me === 0 ? 1 : -1);
+      else netP0P1 = immP0P1 + pegMinimax(n0, n1, 1 - me, pile.concat([c]), nc, me, memo);
+      tot += sign * netP0P1;                                  // value from the AI's perspective
+    }
+    const avg = tot / oppHands.length;
+    if (avg > bestVal + 1e-9) { bestVal = avg; best = c; }
+  }
+  return best;
+}
+
+// Average show value of a set of cards over every possible starter (luck baseline).
+function expectedShow(cards, isCrib) {
+  const held = new Set(cards.map(c => c.id));
+  const cuts = fullDeck().filter(c => !held.has(c.id));
+  let s = 0; for (const ct of cuts) s += scoreHand(cards, ct, isCrib);
+  return s / cuts.length;
+}
+
+// Total expected value of a specific discard (kept-hand EV +/- crib table).
+function discardTotalEV(hand6, keep4, thr2, isDealer) {
+  const held = new Set(hand6.map(c => c.id));
+  const unseen = fullDeck().filter(c => !held.has(c.id));
+  let s = 0; for (const st of unseen) s += scoreHand(keep4, st, false);
+  return s / unseen.length + (isDealer ? 1 : -1) * CRIB[thr2[0].rank - 1][thr2[1].rank - 1];
+}
+
+if (typeof module !== "undefined") module.exports = { simulateGame, scoreHand, pegPoints, choosePlay, bestDiscard, pegMinimax, smartPlay, sampleK, fullDeck, val, shuffle };
+
+// Interactive UI (browser only).
+if (typeof document !== "undefined") {
+(function () {
+  const $ = id => document.getElementById(id);
+  const log = (m, cls = "sys") => { const d = document.createElement("div"); d.className = cls;
+    d.textContent = m; $("log").appendChild(d); $("log").scrollTop = 1e9; };
+  let S = null;
+  let hintTimer = null;
+  let pendingHard = true;   // AI difficulty chosen on the start screen
+
+  function blankStats() {
+    return {
+      src: [{ peg: 0, hand: 0, crib: 0, heels: 0 }, { peg: 0, hand: 0, crib: 0, heels: 0 }],
+      expHand: [0, 0], expCrib: [0, 0],    // expected show value (luck baseline)
+      discLoss: [0, 0], pegLoss: [0, 0],   // expected points lost to suboptimal decisions
+      bestHand: { pts: -1 }, bestCrib: { pts: -1 },
+    };
+  }
+  function move(event, player, detail) {   // record a move row for CSV export
+    if (!S || !S.moves) return;
+    S.moves.push([event, S.dealNo, player === null ? "" : player, detail, S.score[0], S.score[1]]);
+  }
+  const overlay = (id, show) => $(id).classList.toggle("show", show);
+
+  function cardEl(c, opts = {}) {
+    const e = document.createElement("div");
+    e.className = "card" + (RED.has(c.suit) ? " red" : "") + (opts.sm ? " sm" : "")
+                 + (opts.sel ? " sel" : "") + (opts.hint ? " hint" : "") + (opts.play ? " play" : "");
+    const r = RANKS[c.rank - 1], sym = SUIT_SYM[c.suit];
+    e.innerHTML = `<span class="corner tl">${r}<br>${sym}</span>`
+                + `<span class="pip">${sym}</span>`
+                + `<span class="corner br">${r}<br>${sym}</span>`;
+    return e;
+  }
+  function backEl(sm) { const e = document.createElement("div"); e.className = "card back" + (sm ? " sm" : ""); return e; }
+
+  function newGame(dealer) {
+    if (dealer === undefined) dealer = Math.floor(Math.random() * 2);
+    S = { score: [0, 0], dealer: dealer, phase: "idle", hard: pendingHard,
+          stats: blankStats(), dealNo: 0, moves: [] };
+    S.moves.push(["event", "deal", "player", "detail", "you_score", "ai_score"]);  // CSV header
+    overlay("victoryOverlay", false);
+    $("log").innerHTML = ""; log("New game. First to 121.");
+    deal();
+  }
+
+  function deal() {
+    const deck = shuffle(fullDeck(), Math.random);
+    S.hands = [deck.slice(0, 6), deck.slice(6, 12)];
+    S.cut = deck[12]; S.crib = []; S.kept = [null, null]; S.sel = []; S.show = null;
+    S.pile = []; S.count = 0; S.last = null;  // clear the table immediately on a new deal
+    S.rem = null;
+    S.phase = "discard"; S.pone = 1 - S.dealer;
+    S.dealNo++; move("deal", S.dealer, (S.dealer === 0 ? "you" : "AI") + " deal");
+    log(`New deal. ${S.dealer === 0 ? "You deal" : "AI deals"} (crib is ${S.dealer === 0 ? "yours" : "theirs"}).`);
+    setStatus(`Discard 2 cards to ${S.dealer === 0 ? "your" : "the AI's"} crib — click two, then Throw.`);
+    $("actBtn").textContent = "Throw"; $("actBtn").disabled = true;
+    clearHint();
+    render(); scheduleAutoHint();
+  }
+
+  function doDiscard() {
+    if (S.sel.length !== 2) return;
+    const you = S.hands[0];
+    const throwYou = S.sel.map(i => you[i]);
+    S.kept[0] = you.filter((_, i) => !S.sel.includes(i));
+    const aiD = bestDiscard(S.hands[1], S.dealer === 1);
+    S.kept[1] = aiD.keep; S.crib = [...throwYou, ...aiD.throw];
+    // grade your discard vs the best (expected points lost)
+    const myBest = bestDiscard(S.hands[0], S.dealer === 0);
+    const bestEV = discardTotalEV(S.hands[0], myBest.keep, myBest.throw, S.dealer === 0);
+    const chosenEV = discardTotalEV(S.hands[0], S.kept[0], throwYou, S.dealer === 0);
+    S.stats.discLoss[0] += Math.max(bestEV - chosenEV, 0);
+    log(`You throw ${throwYou.map(fname).join(" and ")}.`, "you");
+    move("discard", 0, throwYou.map(cname).join(" "));
+    move("discard", 1, aiD.throw.map(cname).join(" "));
+    move("cut", null, cname(S.cut));
+    if (S.cut.rank === 11) {
+      S.score[S.dealer] += 2; S.stats.src[S.dealer].heels += 2;
+      log(`His heels: ${S.dealer === 0 ? "you" : "AI"} +2 (Jack cut).`); move("heels", S.dealer, "+2");
+    }
+    log(`Cut: ${fname(S.cut)}.`);
+    S.rem = [S.kept[0].slice(), S.kept[1].slice()];
+    S.turn = S.pone; S.pile = []; S.count = 0; S.last = null;
+    S.phase = "peg"; $("actBtn").disabled = true;
+    if (gameOver()) return;
+    pegStep();
+  }
+
+  function doPlay(player, card) {
+    // grade both players' pegging choices vs perfect-info optimal (before mutating)
+    S.stats.pegLoss[player] += pegLoss(S.rem[0], S.rem[1], player, S.pile, S.count, S.last, card);
+    S.rem[player] = S.rem[player].filter(c => c.id !== card.id);
+    S.pile.push(card); S.count += val(card.rank); S.last = player;
+    const pts = pegPoints(S.pile, S.count);
+    if (pts) { S.score[player] += pts; S.stats.src[player].peg += pts; }
+    log(`${player === 0 ? "You" : "AI"} play ${fname(card)} → ${S.count}${pts ? ` (+${pts})` : ""}.`, player === 0 ? "you" : "ai");
+    move("play", player, cname(card) + "→" + S.count + (pts ? " +" + pts : ""));
+    render();
+    if (gameOver()) return;
+    if (S.count === 31) { S.pile = []; S.count = 0; S.last = null; S.turn = 1 - player; render(); }
+    else if (!(S.rem[0].length || S.rem[1].length)) {
+      S.score[player] += 1; S.stats.src[player].peg += 1; log(`${player === 0 ? "You" : "AI"} +1 for last card.`);
+      if (gameOver()) return; endPegging();
+    } else S.turn = 1 - player;
+  }
+
+  function afterGo(who) {
+    const opp = 1 - who;
+    const oppLegal = S.rem[opp].filter(c => S.count + val(c.rank) <= 31);
+    if (!oppLegal.length) {  // neither can play -> go point + reset
+      if (S.last !== null && S.count !== 31) { S.score[S.last] += 1; S.stats.src[S.last].peg += 1; log(`${S.last === 0 ? "You" : "AI"} +1 (go).`); move("go", S.last, "+1"); if (gameOver()) return; }
+      S.turn = S.last !== null ? 1 - S.last : opp;
+      S.pile = []; S.count = 0; S.last = null;
+    } else S.turn = opp;
+    render();
+    setTimeout(pegStep, 500);
+  }
+
+  // One step of the pegging loop. AI moves are spaced out so you can watch them.
+  function pegStep() {
+    if (!S || S.phase !== "peg") return;
+    if (!(S.rem[0].length || S.rem[1].length)) { endPegging(); return; }
+    const turn = S.turn;
+    const legal = S.rem[turn].filter(c => S.count + val(c.rank) <= 31);
+    if (turn === 0) {
+      if (legal.length) { setStatus("Your turn — click a card to play."); render(); scheduleAutoHint(); return; }
+      log("You can't play — go.", "you"); afterGo(0);
+    } else {
+      if (legal.length) {
+        let card;
+        if (S.hard) {                                  // imperfect-info expectimax
+          const seen = S.hands[1].concat([S.cut], S.pile);
+          card = smartPlay(S.rem[1], 1, S.pile, S.count, S.last, seen, S.rem[0].length, 40);
+        } else card = choosePlay(S.rem[1], S.pile, S.count);
+        doPlay(1, card);
+        if (S.phase === "peg") setTimeout(pegStep, 650);
+      } else { log("AI: go.", "ai"); afterGo(1); }
+    }
+  }
+
+  function humanPlay(card) {
+    if (S.phase !== "peg" || S.turn !== 0) return;
+    if (S.count + val(card.rank) > 31) return;
+    clearHint();  // hide the hint the moment you act; it returns after the AI replies
+    doPlay(0, card);
+    if (S.phase === "peg") setTimeout(pegStep, 500);
+  }
+
+  function endPegging() {
+    if (gameOver()) return;
+    S.phase = "show";
+    const pone = S.pone, dealer = S.dealer;
+    // Compute all three counts first (no side effects) so the panel is complete
+    // even if someone pegs out mid-count.
+    const pp = scoreHand(S.kept[pone], S.cut, false);
+    const dp = scoreHand(S.kept[dealer], S.cut, false);
+    const cp = scoreHand(S.crib, S.cut, true);
+    S.show = { pone, dealer, pp, dp, cp };
+    log(`Count — ${pone === 0 ? "you" : "AI"} ${pp}, ${dealer === 0 ? "you" : "AI"} ${dp}, crib ${cp}.`);
+    // luck baselines: expected show value of each hand + the crib over all cuts
+    S.stats.expHand[pone] += expectedShow(S.kept[pone], false);
+    S.stats.expHand[dealer] += expectedShow(S.kept[dealer], false);
+    S.stats.expCrib[dealer] += expectedShow(S.crib, true);
+    // record best hand / best crib of the game
+    const noteBest = (slot, pts, who, cards) => {
+      if (pts > S.stats[slot].pts) S.stats[slot] = { pts, who, cards: cards.slice(), cut: S.cut, deal: S.dealNo };
+    };
+    noteBest("bestHand", pp, pone, S.kept[pone]);
+    noteBest("bestHand", dp, dealer, S.kept[dealer]);
+    noteBest("bestCrib", cp, dealer, S.crib);
+    move("show", pone, "hand " + pp); move("show", dealer, "hand " + dp); move("show", dealer, "crib " + cp);
+    render();
+    // Apply in the real order: pone hand, dealer hand, dealer's crib.
+    S.score[pone] += pp; S.stats.src[pone].hand += pp; if (gameOver()) return;
+    S.score[dealer] += dp; S.stats.src[dealer].hand += dp; if (gameOver()) return;
+    S.score[dealer] += cp; S.stats.src[dealer].crib += cp; if (gameOver()) return;
+    S.dealer = 1 - S.dealer; S.phase = "between";
+    setStatus("Counting — review the hands and crib, then New deal.");
+    $("actBtn").textContent = "New deal"; $("actBtn").disabled = false;
+    render();
+  }
+
+  function gameOver() {
+    render();
+    if (S.score[0] >= 121 || S.score[1] >= 121) {
+      const win = S.score[0] >= 121 ? "You win! 🎉" : "AI wins.";
+      const skunk = Math.min(S.score[0], S.score[1]) < 91 ? " (skunk!)" : "";
+      S.phase = "over"; setStatus(win + skunk); log(win + skunk);
+      move("game_over", S.score[0] >= 121 ? 0 : 1, win + skunk);
+      $("actBtn").textContent = "New game"; $("actBtn").disabled = false;
+      showVictory();
+      return true;
+    }
+    return false;
+  }
+
+  function setStatus(t) { $("status").textContent = t; }
+
+  function render() {
+    $("youN").textContent = S.score[0]; $("aiN").textContent = S.score[1];
+    $("trYou").style.width = Math.min(100, S.score[0] / 121 * 100) + "%";
+    $("trAi").style.width = Math.min(100, S.score[1] / 121 * 100) + "%";
+    $("scoreYou").classList.toggle("deal", S.dealer === 0);
+    $("scoreAi").classList.toggle("deal", S.dealer === 1);
+    $("dealerName").textContent = S.dealer === 0 ? "You" : "AI";
+    $("count").textContent = S.count || 0;
+
+    $("cutWrap").innerHTML = "";
+    if (S.cut && S.phase !== "discard") $("cutWrap").appendChild(cardEl(S.cut, { sm: true }));
+
+    $("pile").innerHTML = "";
+    (S.pile || []).forEach(c => $("pile").appendChild(cardEl(c, { sm: true })));
+
+    const aiShow = (S.phase === "show" || S.phase === "between" || S.phase === "over");
+    const aiCards = S.phase === "discard" ? S.hands[1] : (S.rem ? S.rem[1] : S.kept[1] || []);
+    $("aiCards").innerHTML = "";
+    (aiCards || []).forEach(c => $("aiCards").appendChild(aiShow ? cardEl(c) : backEl()));
+
+    const yc = S.phase === "discard" ? S.hands[0] : (S.rem ? S.rem[0] : S.kept[0] || []);
+    $("youCards").innerHTML = "";
+    (yc || []).forEach((c, i) => {
+      let opts = {};
+      if (S.phase === "discard") opts = { play: true, sel: S.sel.includes(i) };
+      else if (S.phase === "peg" && S.turn === 0 && S.count + val(c.rank) <= 31) opts = { play: true };
+      const el = cardEl(c, opts);
+      if (S.phase === "discard") el.onclick = () => toggleSel(i);
+      else if (opts.play) el.onclick = () => humanPlay(c);
+      $("youCards").appendChild(el);
+    });
+
+    renderCount();
+  }
+
+  // The show: hands + crib laid out face-up with their totals, kept on screen
+  // until the next deal so you can verify the counting.
+  function renderCount() {
+    const ca = $("countArea");
+    if (!S.show || !(S.phase === "show" || S.phase === "between" || S.phase === "over")) {
+      ca.style.display = "none"; return;
+    }
+    ca.style.display = "";
+    const { pone, dealer, pp, dp, cp } = S.show;
+    $("countBody").innerHTML = "";
+    const row = (label, cards, pts) => {
+      const wrap = document.createElement("div"); wrap.style.margin = "10px 0";
+      const lab = document.createElement("div"); lab.className = "tlabel";
+      lab.style.fontSize = "13px"; lab.innerHTML = `${label} <b style="color:var(--ink)">= ${pts}</b>`;
+      const r = document.createElement("div"); r.className = "cards"; r.style.minHeight = "0";
+      cards.forEach(c => r.appendChild(cardEl(c, { sm: true })));
+      const cutC = cardEl(S.cut, { sm: true }); cutC.style.opacity = ".55"; cutC.title = "Cut";
+      r.appendChild(cutC);
+      wrap.appendChild(lab); wrap.appendChild(r); $("countBody").appendChild(wrap);
+    };
+    row(`${pone === 0 ? "Your" : "AI"} hand (pone)`, S.kept[pone], pp);
+    row(`${dealer === 0 ? "Your" : "AI"} hand (dealer)`, S.kept[dealer], dp);
+    row(`Crib (${dealer === 0 ? "yours" : "AI's"})`, S.crib, cp);
+    if (S.phase === "over") {
+      const btn = document.createElement("button");
+      btn.textContent = "New game";
+      btn.style.marginTop = "12px";
+      btn.onclick = showStart;
+      $("countBody").appendChild(btn);
+    }
+  }
+
+  function toggleSel(i) {
+    const k = S.sel.indexOf(i);
+    if (k >= 0) S.sel.splice(k, 1);
+    else if (S.sel.length < 2) S.sel.push(i);
+    $("actBtn").disabled = S.sel.length !== 2;
+    render();
+  }
+
+  function hintText() {
+    if (!S) return "";
+    if (S.phase === "discard") {
+      const d = bestDiscard(S.hands[0], S.dealer === 0);
+      return "Suggested throw: " + d.throw.map(fname).join(" and ");
+    }
+    if (S.phase === "peg" && S.turn === 0) {
+      // hints are always the strongest advice, regardless of AI difficulty
+      const seen = S.hands[0].concat([S.cut], S.pile);
+      const c = smartPlay(S.rem[0], 0, S.pile, S.count, S.last, seen, S.rem[1].length, 40);
+      return c ? "Suggested play: " + fname(c) : "No legal play — you'll say go.";
+    }
+    return "";
+  }
+  // Auto-hint shows only once it's settled on your turn (after the AI has
+  // played), with a short delay so it doesn't flicker as the pile changes.
+  function scheduleAutoHint(delay = 120) {
+    if (hintTimer) clearTimeout(hintTimer);
+    if (!$("autoHint").checked) return;
+    hintTimer = setTimeout(() => {
+      if (!S) return;
+      const myTurn = S.phase === "discard" || (S.phase === "peg" && S.turn === 0);
+      $("hintBar").textContent = myTurn ? hintText() : "";
+    }, delay);
+  }
+  function clearHint() { if (hintTimer) clearTimeout(hintTimer); $("hintBar").textContent = ""; }
+  function showHintNow() { $("hintBar").textContent = hintText() || "(no hint right now)"; }  // manual button: instant
+
+  function setTab(t) {
+    const isStart = t === "start";
+    $("tabStartBtn").classList.toggle("active", isStart);
+    $("tabHowBtn").classList.toggle("active", !isStart);
+    $("paneStart").style.display = isStart ? "" : "none";
+    $("paneHowto").style.display = isStart ? "none" : "";
+  }
+  function showStart() {
+    overlay("victoryOverlay", false);
+    $("coinResult").textContent = ""; $("startBtn").disabled = false;
+    setTab("start"); overlay("startOverlay", true);
+  }
+  function coinFlipStart() {
+    $("startBtn").disabled = true;
+    const hardEl = document.querySelector('input[name="diff"]:checked');
+    pendingHard = !hardEl || hardEl.value === "hard";   // applied when the game starts
+    const el = $("coinResult"); el.textContent = "🪙 Flipping the coin…";
+    const dealer = Math.random() < 0.5 ? 0 : 1;
+    setTimeout(() => {
+      el.textContent = "🪙 " + (dealer === 0 ? "You" : "AI") + " deal first — " +
+                       (dealer === 0 ? "the AI leads" : "you lead") + " the pegging.";
+      setTimeout(() => { overlay("startOverlay", false); newGame(dealer); }, 950);
+    }, 700);
+  }
+
+  function showVictory() {
+    const st = S.stats, sc = S.score, youWin = sc[0] >= 121;
+    const skunk = Math.min(sc[0], sc[1]) < 91;
+    $("vTitle").textContent = (youWin ? "You win! 🎉" : "AI wins.") + (skunk ? " (skunk! 🦨)" : "");
+    const lab = p => p === 0 ? "You" : "AI";
+    const r3 = (name, a, b) => "<tr><td>" + name + "</td><td class='cyou'>" + a + "</td><td class='cai'>" + b + "</td></tr>";
+    let h = "<div class='vhi'>Final score — <b class='cyou' style='color:var(--good)'>You " + sc[0] +
+            "</b> · <b style='color:#7fb2e6'>AI " + sc[1] + "</b></div>";
+
+    h += "<div class='vsec'>Points by source</div><table class='vtable'><tr><th>source</th><th>You</th><th>AI</th></tr>";
+    h += r3("Pegging", st.src[0].peg, st.src[1].peg);
+    h += r3("Hand (show)", st.src[0].hand, st.src[1].hand);
+    h += r3("Crib", st.src[0].crib, st.src[1].crib);
+    h += r3("His heels", st.src[0].heels, st.src[1].heels);
+    h += "<tr><td><b>Total</b></td><td class='cyou'><b>" + sc[0] + "</b></td><td class='cai'><b>" + sc[1] + "</b></td></tr></table>";
+
+    const showAct = p => st.src[p].hand + st.src[p].crib, showExp = p => st.expHand[p] + st.expCrib[p];
+    const luck = p => showAct(p) - showExp(p), sgn = x => (x >= 0 ? "+" : "") + x.toFixed(1);
+    h += "<div class='vsec'>Luck on the cut (show points vs expected)</div><table class='vtable'><tr><th></th><th>You</th><th>AI</th></tr>";
+    h += r3("Actual show", showAct(0), showAct(1));
+    h += r3("Expected show", showExp(0).toFixed(1), showExp(1).toFixed(1));
+    h += r3("Luck", sgn(luck(0)), sgn(luck(1))) + "</table>";
+
+    const lost = p => st.discLoss[p] + st.pegLoss[p], poss = p => sc[p] + lost(p);
+    const eff = p => poss(p) > 0 ? 100 * sc[p] / poss(p) : 100;
+    h += "<div class='vsec'>Decision efficiency (points left on the table)</div><table class='vtable'><tr><th></th><th>You</th><th>AI</th></tr>";
+    h += r3("Lost to discards", st.discLoss[0].toFixed(1), st.discLoss[1].toFixed(1));
+    h += r3("Lost to pegging", st.pegLoss[0].toFixed(1), st.pegLoss[1].toFixed(1));
+    h += r3("Could have scored", poss(0).toFixed(0), poss(1).toFixed(0));
+    h += r3("Efficiency", eff(0).toFixed(0) + "%", eff(1).toFixed(0) + "%") + "</table>";
+    h += "<div class='tlabel' style='font-size:11.5px'>Efficiency = points ÷ (points + expected points lost to non-optimal discards & pegging). " +
+         "Both players are graded the same way; the AI discards near-optimally (so ~0 lost there) but pegs greedily, so it gives up pegging points too.</div>";
+
+    $("vBody").innerHTML = h;
+
+    // Highlights: draw the cards as real faces (like the rest of the game), with
+    // room to breathe so they aren't crunched.
+    const sec = document.createElement("div"); sec.className = "vsec"; sec.textContent = "Highlights";
+    $("vBody").appendChild(sec);
+    const cardRow = (label, b) => {
+      const wrap = document.createElement("div"); wrap.className = "vhi";
+      const head = document.createElement("div"); head.style.marginBottom = "8px";
+      head.innerHTML = label + ": <b>" + b.pts + " pts</b> — " + lab(b.who) + " (deal " + b.deal + ")";
+      const row = document.createElement("div"); row.className = "cards"; row.style.minHeight = "0";
+      b.cards.forEach(c => row.appendChild(cardEl(c, { sm: true })));
+      const cutC = cardEl(b.cut, { sm: true }); cutC.style.opacity = ".6"; cutC.title = "Cut";
+      row.appendChild(cutC);
+      wrap.appendChild(head); wrap.appendChild(row);
+      return wrap;
+    };
+    if (st.bestHand && st.bestHand.pts >= 0) $("vBody").appendChild(cardRow("Best hand", st.bestHand));
+    if (st.bestCrib && st.bestCrib.pts >= 0) $("vBody").appendChild(cardRow("Best crib", st.bestCrib));
+    overlay("victoryOverlay", true);
+  }
+
+  function exportCSV() {
+    if (!S || !S.moves) return;
+    const csv = S.moves.map(row => row.map(x => {
+      const s = String(x);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "cribbage_game.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+  }
+
+  $("actBtn").onclick = () => {
+    if (!S || S.phase === "over") { showStart(); return; }
+    if (S.phase === "discard") doDiscard();
+    else if (S.phase === "between") deal();
+  };
+  $("hintBtn").onclick = showHintNow;
+  $("autoHint").checked = false;   // always start with auto-hint off (ignore browser state restore)
+  $("autoHint").onchange = () => { if ($("autoHint").checked) scheduleAutoHint(0); else clearHint(); };
+  $("startBtn").onclick = coinFlipStart;
+  $("tabStartBtn").onclick = () => setTab("start");
+  $("tabHowBtn").onclick = () => setTab("howto");
+  $("vCsv").onclick = exportCSV;
+  $("vAgain").onclick = showStart;
+  showStart();
+})();
+}
+</script>
+</body>
+</html>

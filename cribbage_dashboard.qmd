@@ -1,0 +1,1450 @@
+---
+title: "Cribbage"
+format:
+  dashboard:
+    theme: darkly
+    embed-resources: true
+    logo: assets/deck.svg
+    include-in-header:
+      - text: |
+          <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MCA2MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImRlY2sgb2YgY2FyZHMiPgogIDwhLS0gZmFubmVkIHN0YWNrIG9mIHdoaXRlIGNhcmRzIC0tPgogIDxnIHN0cm9rZT0iIzFhMjIzMyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxyZWN0IHg9IjciICB5PSIxNiIgd2lkdGg9IjI4IiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoLTE0IDIxIDM1KSIvPgogICAgPHJlY3QgeD0iMTMiIHk9IjEzIiB3aWR0aD0iMjgiIGhlaWdodD0iMzgiIHJ4PSI0IiBmaWxsPSIjZmZmZmZmIiB0cmFuc2Zvcm09InJvdGF0ZSgtNCAyNyAzMikiLz4KICAgIDxyZWN0IHg9IjE4IiB5PSIxMSIgd2lkdGg9IjI4IiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoNyAzMiAzMCkiLz4KICA8L2c+CiAgPCEtLSB0b3AgY2FyZCBmYWNlOiByZWQgaGVhcnQgKyBjb3JuZXIgaW5kZXggLS0+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoNyAzMiAzMCkiPgogICAgPHRleHQgeD0iMjEiIHk9IjIyIiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjkiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNjNjI4MjgiPkE8L3RleHQ+CiAgICA8cGF0aCBkPSJNMzIgNDEgQyAyMiAzMywgMjUgMjIsIDMyIDI4IEMgMzkgMjIsIDQyIDMzLCAzMiA0MSBaIiBmaWxsPSIjYzYyODI4IiBzdHJva2U9IiNhMDFkMWQiIHN0cm9rZS13aWR0aD0iMC42Ii8+CiAgPC9nPgo8L3N2Zz4K">
+engine: markdown
+---
+
+<!--
+This dashboard is pure HTML + JavaScript: no server, no Python at render time.
+The shared data (window.DASH) and card logic (window.CribJS) are defined once in
+the "About this dashboard" card on the Overview page, then used by every page.
+-->
+
+# Leads
+
+## Row {height="1px"}
+
+::: {.card #engineHost}
+```{=html}
+<style>
+  /* Card chips: used in every tab so a card looks like a card, not "5H". */
+  .cchip { display:inline-flex; align-items:baseline; gap:1px; background:#f4f6fb;
+           color:#10151f; border:1px solid rgba(0,0,0,.18); border-radius:4px;
+           padding:1px 5px; margin:1px 3px 1px 0; font-weight:700; font-size:12.5px;
+           line-height:1.5; font-variant-numeric:tabular-nums; }
+  .cchip.red { color:#c62828; }
+  .cchip .cs { font-size:12px; font-weight:700; }
+  /* This card only hosts the shared engine + picker scripts; keep it invisible. */
+  #engineHost { background:transparent !important; border:0 !important; box-shadow:none !important; }
+  #engineHost .card-header { display:none !important; }
+  #engineHost .card-body { padding:0 !important; min-height:0 !important; }
+</style>
+
+<!-- Shared data + card logic used by every page (defined once, here). -->
+<script>
+// Expected crib points, crib[rank1-1][rank2-1], A..K. Regenerate the numbers
+// any time with: python3 analysis/crib_safety.py  (then paste the matrix here).
+window.DASH = {
+  ranks: ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"],
+  crib: [
+    [5.53, 4.43, 4.55, 5.46, 5.73, 4.25, 4.07, 4.12, 4.03, 3.95, 4.19, 3.85, 3.74],
+    [4.43, 5.83, 6.83, 4.84, 5.76, 4.36, 4.28, 4.23, 4.13, 4.06, 4.30, 3.96, 3.85],
+    [4.55, 6.83, 6.16, 5.49, 6.42, 4.27, 4.35, 4.28, 4.11, 4.14, 4.38, 4.04, 3.93],
+    [5.46, 4.84, 5.49, 6.14, 6.99, 4.96, 4.17, 4.30, 4.20, 4.14, 4.37, 4.03, 3.93],
+    [5.73, 5.76, 6.42, 6.99, 8.99, 7.09, 6.41, 5.75, 5.73, 7.02, 7.26, 6.92, 6.81],
+    [4.25, 4.36, 4.27, 4.96, 7.09, 6.29, 5.53, 4.89, 5.57, 3.83, 4.07, 3.73, 3.62],
+    [4.07, 4.28, 4.35, 4.17, 6.41, 5.53, 6.11, 6.76, 4.35, 3.72, 4.02, 3.68, 3.57],
+    [4.12, 4.23, 4.28, 4.30, 5.75, 4.89, 6.76, 5.63, 4.93, 4.30, 3.94, 3.66, 3.55],
+    [4.03, 4.13, 4.11, 4.20, 5.73, 5.57, 4.35, 4.93, 5.53, 4.84, 4.48, 3.55, 3.50],
+    [3.95, 4.06, 4.14, 4.14, 7.02, 3.83, 3.72, 4.30, 4.84, 5.46, 5.04, 4.11, 3.41],
+    [4.19, 4.30, 4.38, 4.37, 7.26, 4.07, 4.02, 3.94, 4.48, 5.04, 5.93, 5.01, 4.30],
+    [3.85, 3.96, 4.04, 4.03, 6.92, 3.73, 3.68, 3.66, 3.55, 4.11, 5.01, 5.25, 3.96],
+    [3.74, 3.85, 3.93, 3.93, 6.81, 3.62, 3.57, 3.55, 3.50, 3.41, 4.30, 3.96, 5.03]
+  ]
+};
+
+// Shared card logic used by Leads, Discard Advisor, and Game Review.
+window.CribJS = (function () {
+  const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+  const SUITS = ["S","H","D","C"];
+  const RANK_FROM = { A:1,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":10,T:10,J:11,Q:12,K:13 };
+  const value = r => Math.min(r, 10);                 // pip value (face cards = 10)
+  const name  = c => RANKS[c.rank - 1] + c.suit;      // card -> "5H"
+  const SUIT_SYM = { S:"♠", H:"♥", D:"♦", C:"♣" };
+  // Card -> styled HTML chip (rank + suit symbol, red for hearts/diamonds).
+  function chip(c) {
+    const red = (c.suit === "H" || c.suit === "D") ? " red" : "";
+    return "<span class='cchip" + red + "'>" + RANKS[c.rank - 1] +
+           "<span class='cs'>" + SUIT_SYM[c.suit] + "</span></span>";
+  }
+  const chips = arr => arr.map(chip).join("");        // a row of chips
+
+  function parseCard(tok) {
+    tok = tok.trim().toUpperCase();
+    const suit = tok.slice(-1), rank = tok.slice(0, -1);
+    if (!SUITS.includes(suit) || !(rank in RANK_FROM)) throw new Error("bad card: " + tok);
+    return { rank: RANK_FROM[rank], suit, id: RANK_FROM[rank] + suit };
+  }
+  const parseList = s => s.split(/[ ,]+/).filter(x => x).map(parseCard);
+  function fullDeck() {
+    const d = [];
+    for (const s of SUITS) for (let r = 1; r <= 13; r++) d.push({ rank: r, suit: s, id: r + s });
+    return d;
+  }
+
+  // Exact show score of a hand with a starter (same rules as the Python package).
+  function scoreHand(hand, starter, isCrib) {
+    const all = starter ? hand.concat([starter]) : hand.slice(), n = all.length;
+    let pts = 0;
+    for (let m = 1; m < (1 << n); m++) {              // fifteens
+      let sum = 0, cnt = 0;
+      for (let i = 0; i < n; i++) if (m & (1 << i)) { sum += value(all[i].rank); cnt++; }
+      if (cnt >= 2 && sum === 15) pts += 2;
+    }
+    const counts = {};                                // pairs
+    all.forEach(c => counts[c.rank] = (counts[c.rank] || 0) + 1);
+    Object.values(counts).forEach(k => { if (k >= 2) pts += k * (k - 1); });
+    const ranks = Object.keys(counts).map(Number).sort((a, b) => a - b);   // runs
+    let i = 0;
+    while (i < ranks.length) {
+      let j = i;
+      while (j + 1 < ranks.length && ranks[j + 1] === ranks[j] + 1) j++;
+      const len = j - i + 1;
+      if (len >= 3) { let mult = 1; for (let k = i; k <= j; k++) mult *= counts[ranks[k]]; pts += len * mult; }
+      i = j + 1;
+    }
+    if (new Set(hand.map(c => c.suit)).size === 1) {  // flush
+      if (starter && starter.suit === hand[0].suit) pts += 5;
+      else if (!isCrib) pts += 4;
+    }
+    if (starter) for (const c of hand) if (c.rank === 11 && c.suit === starter.suit) { pts += 1; break; }  // nobs
+    return pts;
+  }
+
+  // Same scoring as scoreHand, but itemised so we can show *why* a hand scores.
+  function scoreBreakdown(hand, starter, isCrib) {
+    const all = starter ? hand.concat([starter]) : hand.slice(), n = all.length;
+    const b = { fifteens: 0, pairs: 0, runs: 0, flush: 0, nobs: 0, total: 0 };
+    for (let m = 1; m < (1 << n); m++) {
+      let sum = 0, cnt = 0;
+      for (let i = 0; i < n; i++) if (m & (1 << i)) { sum += value(all[i].rank); cnt++; }
+      if (cnt >= 2 && sum === 15) b.fifteens += 2;
+    }
+    const counts = {};
+    all.forEach(c => counts[c.rank] = (counts[c.rank] || 0) + 1);
+    Object.values(counts).forEach(k => { if (k >= 2) b.pairs += k * (k - 1); });
+    const ranks = Object.keys(counts).map(Number).sort((a, b) => a - b);
+    let i = 0;
+    while (i < ranks.length) {
+      let j = i;
+      while (j + 1 < ranks.length && ranks[j + 1] === ranks[j] + 1) j++;
+      const len = j - i + 1;
+      if (len >= 3) { let mult = 1; for (let k = i; k <= j; k++) mult *= counts[ranks[k]]; b.runs += len * mult; }
+      i = j + 1;
+    }
+    if (new Set(hand.map(c => c.suit)).size === 1) {
+      if (starter && starter.suit === hand[0].suit) b.flush = 5;
+      else if (!isCrib) b.flush = 4;
+    }
+    if (starter) for (const c of hand) if (c.rank === 11 && c.suit === starter.suit) { b.nobs = 1; break; }
+    b.total = b.fifteens + b.pairs + b.runs + b.flush + b.nobs;
+    return b;
+  }
+
+  // "15:2  pairs:2  run:3" — compact non-zero summary for a breakdown object.
+  function breakdownText(b) {
+    const parts = [];
+    if (b.fifteens) parts.push("fifteens " + b.fifteens);
+    if (b.pairs) parts.push("pairs " + b.pairs);
+    if (b.runs) parts.push("runs " + b.runs);
+    if (b.flush) parts.push("flush " + b.flush);
+    if (b.nobs) parts.push("nobs " + b.nobs);
+    return parts.length ? parts.join(" · ") : "no points";
+  }
+
+  function pegPoints(pile, count) {                   // points for the card just played
+    let pts = 0;
+    if (count === 15) pts += 2;
+    if (count === 31) pts += 2;
+    const last = pile[pile.length - 1].rank;
+    let same = 0;
+    for (let i = pile.length - 1; i >= 0; i--) { if (pile[i].rank === last) same++; else break; }
+    if (same >= 2) pts += same * (same - 1);
+    for (let len = pile.length; len > 2; len--) {     // longest run ending here
+      const tail = pile.slice(pile.length - len).map(c => c.rank).sort((a, b) => a - b);
+      let distinct = true;
+      for (let k = 1; k < tail.length; k++) if (tail[k] === tail[k - 1]) { distinct = false; break; }
+      if (distinct && tail[tail.length - 1] - tail[0] === len - 1) { pts += len; break; }
+    }
+    return pts;
+  }
+
+  function choosePlay(hand, pile, count) {            // greedy play (same tie-breaks as Python)
+    const legal = hand.filter(c => count + value(c.rank) <= 31);
+    if (!legal.length) return null;
+    const sc = c => {
+      const np = pile.concat([c]), nc = count + value(c.rank);
+      let tb = 0;
+      if (nc === 5 || nc === 21) tb -= 1;
+      if (c.rank === 5) tb -= 0.3;
+      tb -= value(c.rank) * 0.01;
+      return [pegPoints(np, nc), tb];
+    };
+    let best = legal[0], bs = sc(best);
+    for (const c of legal) { const s = sc(c); if (s[0] > bs[0] || (s[0] === bs[0] && s[1] > bs[1])) { best = c; bs = s; } }
+    return best;
+  }
+
+  // Play the rest out (greedy for both); return [pts0, pts1] earned from here.
+  function continuePeg(hands, turn, pile, count, last, forced) {
+    const peg = [0, 0], rem = [hands[0].slice(), hands[1].slice()];
+    pile = pile.slice();
+    let first = true;
+    while (rem[0].length || rem[1].length) {
+      const opp = 1 - turn;
+      const legal = rem[turn].filter(c => count + value(c.rank) <= 31);
+      if (legal.length) {
+        let card = (first && forced && rem[turn].some(c => c.id === forced.id) && count + value(forced.rank) <= 31)
+                   ? forced : choosePlay(rem[turn], pile, count);
+        if (!card) card = legal[0];
+        first = false;
+        rem[turn] = rem[turn].filter(c => c.id !== card.id);
+        pile.push(card); count += value(card.rank); last = turn;
+        peg[turn] += pegPoints(pile, count);
+        if (count === 31) { pile = []; count = 0; last = null; turn = opp; }
+        else if (!(rem[0].length || rem[1].length)) { peg[turn] += 1; break; }    // last card
+        else turn = opp;
+      } else {
+        const oppLegal = rem[opp].filter(c => count + value(c.rank) <= 31);
+        if (!oppLegal.length) { if (last !== null && count !== 31) peg[last] += 1; turn = (last !== null) ? 1 - last : opp; pile = []; count = 0; last = null; }
+        else turn = opp;
+      }
+    }
+    return peg;
+  }
+
+  // Small seeded RNG so sampled results are stable between clicks.
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function sample(arr, k, rand) {                     // k distinct items from arr
+    const a = arr.slice();
+    for (let i = 0; i < k; i++) { const j = i + Math.floor(rand() * (a.length - i)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a.slice(0, k);
+  }
+
+  // Exact perfect-information pegging minimax (net = P0 - P1); matches the Python analyzer.
+  function pegMinimax(rem0, rem1, turn, pile, count, last, memo) {
+    if (!rem0.length && !rem1.length) return 0;
+    const key = rem0.map(c => c.id).join(",") + "|" + rem1.map(c => c.id).join(",") +
+                "|" + pile.map(c => c.rank).join("-") + "|" + count + "|" + turn + "|" + last;
+    if (memo[key] !== undefined) return memo[key];
+    const opp = 1 - turn, mover = turn === 0 ? rem0 : rem1;
+    const legal = mover.filter(c => count + value(c.rank) <= 31);
+    let result;
+    if (!legal.length) {
+      const other = turn === 0 ? rem1 : rem0;
+      if (!other.filter(c => count + value(c.rank) <= 31).length) {
+        let net = 0;
+        if (last !== null && count !== 31) net += last === 0 ? 1 : -1;
+        const nxt = last !== null ? 1 - last : opp;
+        result = net + pegMinimax(rem0, rem1, nxt, [], 0, null, memo);
+      } else result = pegMinimax(rem0, rem1, opp, pile, count, last, memo);
+    } else {
+      const nets = [];
+      for (const c of legal) {
+        const nc = count + value(c.rank), signed = (turn === 0 ? 1 : -1) * pegPoints(pile.concat([c]), nc);
+        const n0 = turn === 0 ? rem0.filter(x => x.id !== c.id) : rem0;
+        const n1 = turn === 1 ? rem1.filter(x => x.id !== c.id) : rem1;
+        let sub;
+        if (nc === 31) sub = signed + pegMinimax(n0, n1, opp, [], 0, null, memo);
+        else if (!n0.length && !n1.length) sub = signed + (turn === 0 ? 1 : -1);
+        else sub = signed + pegMinimax(n0, n1, opp, pile.concat([c]), nc, turn, memo);
+        nets.push(sub);
+      }
+      result = turn === 0 ? Math.max(...nets) : Math.min(...nets);
+    }
+    memo[key] = result;
+    return result;
+  }
+
+  // Best card + points lost for the mover at this state (exact minimax).
+  function pegGrade(rem, turn, pile, count, last, chosen) {
+    const legal = rem[turn].filter(c => count + value(c.rank) <= 31);
+    if (legal.length < 2) return null;                 // forced moves aren't graded
+    const memo = {}, sign = turn === 0 ? 1 : -1;
+    let best = null, bestVal = -1e9, gotVal = 0;
+    for (const c of legal) {
+      const nc = count + value(c.rank), signed = (turn === 0 ? 1 : -1) * pegPoints(pile.concat([c]), nc);
+      const n0 = turn === 0 ? rem[0].filter(x => x.id !== c.id) : rem[0];
+      const n1 = turn === 1 ? rem[1].filter(x => x.id !== c.id) : rem[1];
+      let sub;
+      if (nc === 31) sub = signed + pegMinimax(n0, n1, 1 - turn, [], 0, null, memo);
+      else if (!n0.length && !n1.length) sub = signed + (turn === 0 ? 1 : -1);
+      else sub = signed + pegMinimax(n0, n1, 1 - turn, pile.concat([c]), nc, turn, memo);
+      const fromMover = sign * sub;
+      if (fromMover > bestVal) { bestVal = fromMover; best = c; }
+      if (c.id === chosen.id) gotVal = fromMover;
+    }
+    return { best, loss: Math.max(bestVal - gotVal, 0) };
+  }
+
+  // Average show value of cards over every possible starter (a luck baseline).
+  function expectedShow(cards, isCrib) {
+    const held = new Set(cards.map(c => c.id));
+    const cuts = fullDeck().filter(c => !held.has(c.id));
+    let s = 0; for (const ct of cuts) s += scoreHand(cards, ct, isCrib);
+    return s / cuts.length;
+  }
+
+  return { RANKS, SUITS, value, name, chip, chips, parseCard, parseList, fullDeck,
+           scoreHand, scoreBreakdown, breakdownText, pegPoints, choosePlay, continuePeg,
+           pegMinimax, pegGrade, expectedShow, rng, sample };
+})();
+
+// Game-level analysis shared by the Game Review and Game Stats tabs: parse the
+// exported CSV, reconstruct each deal, and grade every decision.
+window.CribStats = (function (J, DASH) {
+  const CRIB = DASH.crib, val = J.value;
+
+  // Minimal RFC-4180-ish CSV parser (handles quoted fields).
+  function parseCsv(text) {
+    const rows = []; let row = [], cur = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cur); cur = ""; }
+      else if (ch === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
+      else if (ch !== "\r") cur += ch;
+    }
+    if (cur.length || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(r => r.length && r.some(x => x !== ""));
+  }
+
+  // Move rows -> deals. Hand = discards + cards that player played; plays = ids.
+  function reconstructDeals(rows) {
+    const body = rows[0] && rows[0][0] === "event" ? rows.slice(1) : rows;
+    const byDeal = {};
+    for (const r of body) {
+      const [event, deal, player, detail] = r;
+      const d = +deal;
+      if (!byDeal[d]) byDeal[d] = { no: d, dealer: 0, discards: [[], []], cut: null, plays: [], playedBy: [[], []] };
+      const g = byDeal[d];
+      if (event === "deal") { g.dealer = +player; g.scoreStart = [+r[4], +r[5]]; }
+      else if (event === "discard") g.discards[+player] = detail.trim().split(/\s+/);
+      else if (event === "cut") g.cut = detail.trim();
+      else if (event === "play") { g.plays.push(J.parseCard(detail.split("→")[0].trim()).id); g.playedBy[+player].push(detail.split("→")[0].trim()); }
+    }
+    return Object.keys(byDeal).map(k => +k).sort((a, b) => a - b).map(k => {
+      const g = byDeal[k];
+      g.hands = [0, 1].map(p => g.discards[p].concat(g.playedBy[p]));
+      g.reviewable = g.hands[0].length === 6 && g.hands[1].length === 6 &&
+                     g.discards[0].length === 2 && g.discards[1].length === 2 && g.cut;
+      return g;
+    });
+  }
+
+  function discardEV(hand6, keep4, thr2, isDealer) {
+    const held = new Set(hand6.map(c => c.id)), unseen = J.fullDeck().filter(c => !held.has(c.id));
+    let s = 0; for (const st of unseen) s += J.scoreHand(keep4, st, false);
+    return s / unseen.length + (isDealer ? 1 : -1) * CRIB[thr2[0].rank - 1][thr2[1].rank - 1];
+  }
+  function gradeDiscard(hand6, discard2, isDealer) {
+    let best = -1e9, chosen = 0;
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) {
+      const thr = [hand6[a], hand6[b]], keep = hand6.filter((_, i) => i !== a && i !== b);
+      const ev = discardEV(hand6, keep, thr, isDealer);
+      if (ev > best) best = ev;
+      if (thr.every(c => discard2.some(x => x.id === c.id))) chosen = ev;
+    }
+    return Math.max(best - chosen, 0);
+  }
+
+  // Replay one deal's pegging; collect points, points lost, and per-play blunders.
+  function replay(kept, dealer, playIds) {
+    const rem = [kept[0].slice(), kept[1].slice()];
+    let turn = 1 - dealer, pile = [], count = 0, last = null, idx = 0;
+    const pegPts = [0, 0], pegLoss = [0, 0], blunders = [];
+    while (rem[0].length || rem[1].length) {
+      const opp = 1 - turn, legal = rem[turn].filter(c => count + val(c.rank) <= 31);
+      if (legal.length) {
+        if (idx >= playIds.length) break;
+        const card = rem[turn].find(c => c.id === playIds[idx++]);
+        if (!card || count + val(card.rank) > 31) break;
+        const g = J.pegGrade(rem, turn, pile, count, last, card);
+        if (g) { pegLoss[turn] += g.loss; if (g.loss > 0.005) blunders.push({ player: turn, phase: "peg", loss: g.loss, card, best: g.best }); }
+        rem[turn] = rem[turn].filter(c => c.id !== card.id);
+        pile.push(card); count += val(card.rank); last = turn;
+        pegPts[turn] += J.pegPoints(pile, count);
+        if (count === 31) { pile = []; count = 0; last = null; turn = opp; }
+        else if (!(rem[0].length || rem[1].length)) { pegPts[turn] += 1; break; }
+        else turn = opp;
+      } else {
+        const ol = rem[opp].filter(c => count + val(c.rank) <= 31);
+        if (!ol.length) { if (last !== null && count !== 31) pegPts[last] += 1; turn = last !== null ? 1 - last : opp; pile = []; count = 0; last = null; }
+        else turn = opp;
+      }
+    }
+    return { pegPts, pegLoss, blunders };
+  }
+
+  function dealStats(g) {
+    if (!g.reviewable) return null;
+    const h = [g.hands[0].map(J.parseCard), g.hands[1].map(J.parseCard)];
+    const d = [g.discards[0].map(J.parseCard), g.discards[1].map(J.parseCard)];
+    const cut = J.parseCard(g.cut), dealer = g.dealer, pone = 1 - dealer;
+    const kept = [h[0].filter(c => !d[0].some(x => x.id === c.id)), h[1].filter(c => !d[1].some(x => x.id === c.id))];
+    const rp = replay(kept, dealer, g.plays);
+    const heels = cut.rank === 11 ? 2 : 0;
+    const pp = J.scoreHand(kept[pone], cut, false), dp = J.scoreHand(kept[dealer], cut, false);
+    const cp = J.scoreHand(d[0].concat(d[1]), cut, true);
+    const discLoss = [gradeDiscard(h[0], d[0], dealer === 0), gradeDiscard(h[1], d[1], dealer === 1)];
+    const expHand = [0, 0]; expHand[pone] = J.expectedShow(kept[pone], false); expHand[dealer] = J.expectedShow(kept[dealer], false);
+    const expCrib = J.expectedShow(d[0].concat(d[1]), true);
+    const pts = []; pts[pone] = rp.pegPts[pone] + pp; pts[dealer] = rp.pegPts[dealer] + dp + cp + heels;
+    return { no: g.no, dealer, pone, cut, kept, crib4: d[0].concat(d[1]), pegPts: rp.pegPts,
+             pegLoss: rp.pegLoss, discLoss, pp, dp, cp, heels, expHand, expCrib, pts,
+             scoreStart: g.scoreStart, blunders: rp.blunders };
+  }
+
+  // Whole-game roll-up for the stats tab.
+  function aggregate(deals) {
+    const tot = {
+      src: [{ peg: 0, hand: 0, crib: 0, heels: 0 }, { peg: 0, hand: 0, crib: 0, heels: 0 }],
+      discLoss: [0, 0], pegLoss: [0, 0], actShow: [0, 0], expShow: [0, 0],
+      bestHand: { pts: -1 }, bestCrib: { pts: -1 }, blunders: [], byDeal: [],
+      heelsCount: 0, nDeals: 0, finalStart: [0, 0], finalPts: [0, 0],
+    };
+    deals.map(dealStats).filter(Boolean).forEach(s => {
+      tot.nDeals++;
+      tot.src[0].peg += s.pegPts[0]; tot.src[1].peg += s.pegPts[1];
+      tot.src[s.pone].hand += s.pp; tot.src[s.dealer].hand += s.dp;
+      tot.src[s.dealer].crib += s.cp; tot.src[s.dealer].heels += s.heels;
+      tot.discLoss[0] += s.discLoss[0]; tot.discLoss[1] += s.discLoss[1];
+      tot.pegLoss[0] += s.pegLoss[0]; tot.pegLoss[1] += s.pegLoss[1];
+      tot.actShow[s.pone] += s.pp; tot.actShow[s.dealer] += s.dp + s.cp;
+      tot.expShow[s.pone] += s.expHand[s.pone]; tot.expShow[s.dealer] += s.expHand[s.dealer] + s.expCrib;
+      if (s.heels) tot.heelsCount++;
+      const noteH = (p, who, cards) => { if (p > tot.bestHand.pts) tot.bestHand = { pts: p, who, cards, cut: s.cut, deal: s.no }; };
+      noteH(s.pp, s.pone, s.kept[s.pone]); noteH(s.dp, s.dealer, s.kept[s.dealer]);
+      if (s.cp > tot.bestCrib.pts) tot.bestCrib = { pts: s.cp, who: s.dealer, cards: s.crib4, cut: s.cut, deal: s.no };
+      [0, 1].forEach(p => { if (s.discLoss[p] >= 1) tot.blunders.push({ deal: s.no, player: p, phase: "discard", loss: s.discLoss[p] }); });
+      s.blunders.forEach(b => tot.blunders.push({ deal: s.no, player: b.player, phase: "peg", loss: b.loss, card: b.card, best: b.best }));
+      tot.byDeal.push({ no: s.no, dealer: s.dealer, cut: s.cut, pts: [s.pts[0], s.pts[1]], start: s.scoreStart || [0, 0] });
+      if (s.scoreStart) { tot.finalStart = s.scoreStart; tot.finalPts = [s.pts[0], s.pts[1]]; }
+    });
+    tot.blunders.sort((a, b) => b.loss - a.loss);
+    tot.final = [tot.finalStart[0] + tot.finalPts[0], tot.finalStart[1] + tot.finalPts[1]];
+    return tot;
+  }
+
+  return { parseCsv, reconstructDeals, dealStats, aggregate };
+})(window.CribJS, window.DASH);
+</script>
+
+<!-- Shared click-to-pick card picker, attached to any input[data-pick]. -->
+<style>
+  .cpbtn { margin-left:6px; background:#2c7fb8; color:#fff; border:0; border-radius:6px;
+           padding:5px 11px; cursor:pointer; font-size:12px; vertical-align:middle; touch-action:manipulation; }
+  #cpOverlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; z-index:9999; }
+  #cpModal { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+             background:#161c28; border:1px solid #2a3447; border-radius:12px; padding:16px 18px;
+             box-shadow:0 12px 40px rgba(0,0,0,.5); max-width:96vw; max-height:92vh; overflow:auto; }
+  #cpModal h3 { margin:0 0 4px; font-size:15px; color:#e8edf5; }
+  #cpModal .cpsub { color:#9aa7bd; font-size:12.5px; margin-bottom:10px; }
+  #cpGrid { display:grid; grid-template-columns:repeat(13, minmax(34px, 1fr)); gap:6px; }
+  .cpcard { cursor:pointer; user-select:none; text-align:center; padding:9px 6px; border-radius:6px;
+            background:#f4f6fb; color:#10151f; font-weight:700; font-size:14px; touch-action:manipulation;
+            border:1px solid rgba(0,0,0,.2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .cpcard.red { color:#c62828; }
+  .cpcard.sel { outline:3px solid #2c7fb8; outline-offset:-1px; }
+  .cpcard.dis { opacity:.28; cursor:not-allowed; }
+  #cpBtns { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+  #cpBtns button { border:0; border-radius:6px; padding:9px 18px; cursor:pointer; color:#fff; font-size:14px; touch-action:manipulation; }
+  #cpDone { background:#2c7fb8; } #cpClear { background:#3a4763; }
+  /* On phones: fewer, bigger columns so cards are easy to tap. */
+  @media (max-width:560px) {
+    #cpGrid { grid-template-columns:repeat(7, 1fr); gap:7px; }
+    .cpcard { padding:13px 0; font-size:16px; }
+    #cpModal { padding:12px; }
+  }
+</style>
+<div id="cpOverlay">
+  <div id="cpModal">
+    <h3 id="cpTitle">Pick cards</h3>
+    <div class="cpsub" id="cpSub"></div>
+    <div id="cpGrid"></div>
+    <div id="cpBtns"><button id="cpClear" type="button">Clear</button><button id="cpDone" type="button">Done</button></div>
+  </div>
+</div>
+<script>
+window.CardPicker = (function () {
+  const J = window.CribJS, SUIT_SYM = { S:"♠", H:"♥", D:"♦", C:"♣" };
+  const overlay = document.getElementById("cpOverlay"), grid = document.getElementById("cpGrid");
+  const titleEl = document.getElementById("cpTitle"), subEl = document.getElementById("cpSub");
+  let cur = null, sel = [];          // cur = {input,max,group}; sel = card ids, in click order
+
+  // ids selected in OTHER inputs that share this input's data-group (to forbid dupes)
+  function groupUsed() {
+    const used = new Set();
+    if (!cur.group) return used;
+    document.querySelectorAll('input[data-group="' + cur.group + '"]').forEach(inp => {
+      if (inp === cur.input) return;
+      try { J.parseList(inp.value).forEach(c => used.add(c.id)); } catch (e) {}
+    });
+    return used;
+  }
+  function updateSub() { subEl.textContent = "Selected " + sel.length + " / " + cur.max; }
+  function render() {
+    const used = groupUsed();
+    grid.innerHTML = "";
+    ["S","H","D","C"].forEach(s => {
+      for (let r = 1; r <= 13; r++) {
+        const id = r + s, el = document.createElement("div");
+        el.className = "cpcard" + ((s === "H" || s === "D") ? " red" : "");
+        el.textContent = J.RANKS[r - 1] + SUIT_SYM[s];
+        if (used.has(id)) el.classList.add("dis");
+        else if (sel.includes(id)) el.classList.add("sel");
+        el.onclick = () => {
+          if (used.has(id)) return;
+          const k = sel.indexOf(id);
+          if (k >= 0) sel.splice(k, 1);
+          else { if (sel.length >= cur.max) sel.shift(); sel.push(id); }   // at max: drop oldest
+          updateSub(); render();
+        };
+        grid.appendChild(el);
+      }
+    });
+  }
+  function open(input) {
+    cur = { input, max: +input.dataset.pick || 6, group: input.dataset.group || "" };
+    try { sel = J.parseList(input.value).map(c => c.id).slice(0, cur.max); } catch (e) { sel = []; }
+    titleEl.textContent = input.dataset.label || "Pick cards";
+    updateSub(); render();
+    overlay.style.display = "block";
+  }
+  function close() { overlay.style.display = "none"; cur = null; }
+  function commit() {
+    if (cur) {
+      // id is rank+suit (e.g. "12S"); build the card directly — parseCard wants a name token.
+      cur.input.value = sel.map(id => J.name({ rank: +id.slice(0, -1), suit: id.slice(-1) })).join(", ");
+      cur.input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    close();
+  }
+  document.getElementById("cpDone").onclick = commit;
+  document.getElementById("cpClear").onclick = () => { sel = []; updateSub(); render(); };
+  overlay.onclick = e => { if (e.target === overlay) commit(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && cur) commit(); });
+
+  function attachButtons() {
+    document.querySelectorAll("input[data-pick]").forEach(inp => {
+      if (inp.dataset.cpwired) return; inp.dataset.cpwired = "1";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.textContent = "pick"; btn.title = "Pick cards"; btn.className = "cpbtn";
+      btn.onclick = () => open(inp);
+      inp.insertAdjacentElement("afterend", btn);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attachButtons);
+  else attachButtons();
+  return { open, attachButtons };
+})();
+</script>
+```
+:::
+
+## Row
+
+::: {.card title="Leads — expected pegging points for each lead"}
+
+```{=html}
+<style>
+  #ld { width:100%; }
+  #ld input { background:#10151f; color:#e8edf5; border:1px solid #2a3447; border-radius:6px; padding:6px 9px; }
+  #ld button { background:#2c7fb8; color:#fff; border:0; border-radius:6px; padding:6px 14px; cursor:pointer; }
+  #ld button.clear { background:#3a4763; }
+  #ld .row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; justify-content:flex-start; }
+  #ld table { border-collapse:collapse; width:100%; max-width:680px; font-size:15px; margin-top:16px; }
+  #ld th, #ld td { padding:8px 12px; border-bottom:1px solid #2a3447; text-align:right; }
+  #ld th:first-child, #ld td:first-child { text-align:left; }
+  #ld tr.best td { background:rgba(90,208,127,.12); font-weight:600; }
+  #ld .muted { color:#9aa7bd; font-size:12.5px; }
+</style>
+
+<div id="ld">
+  <div class="row">
+    <label>Your hand (4 pegging cards) <input id="ldHand" size="20" value="" placeholder="e.g. 4H,5S,5D,JC" data-pick="4" data-group="ld" data-label="Your 4 pegging cards"></label>
+    <label>Cut / flip <input id="ldCut" size="6" value="" placeholder="e.g. 9H" data-pick="1" data-group="ld" data-label="Cut card"></label>
+    <button id="ldGo">Rate leads</button>
+    <button id="ldClear" class="clear">Clear</button>
+    <span id="ldMsg" class="muted"></span>
+  </div>
+  <div id="ldOut"></div>
+</div>
+
+<script>
+(function () {
+  const J = window.CribJS, SAMPLES = 500;             // ~1-2s; opponent hands sampled per lead
+
+  function run() {
+    const msg = document.getElementById("ldMsg"), out = document.getElementById("ldOut");
+    const rawHand = document.getElementById("ldHand").value.trim(), rawCut = document.getElementById("ldCut").value.trim();
+    if (!rawHand || !rawCut) { msg.textContent = "Enter your 4 kept cards and the cut."; out.innerHTML = ""; return; }
+    let hand, cut;
+    try { hand = J.parseList(rawHand); cut = J.parseCard(rawCut); }
+    catch (e) { msg.textContent = e.message; out.innerHTML = ""; return; }
+    if (hand.length !== 4) { msg.textContent = "Enter exactly 4 cards."; out.innerHTML = ""; return; }
+    const ids = new Set(hand.map(c => c.id)); ids.add(cut.id);
+    if (ids.size !== 5) { msg.textContent = "Duplicate card."; out.innerHTML = ""; return; }
+    msg.textContent = "";
+
+    const unseen = J.fullDeck().filter(c => !ids.has(c.id));   // opponent's 4 come from here
+    const rand = J.rng(20260629);
+    const rows = hand.map(lead => {
+      let you = 0, opp = 0;
+      for (let s = 0; s < SAMPLES; s++) {
+        const oppHand = J.sample(unseen, 4, rand);
+        const peg = J.continuePeg([hand, oppHand], 0, [], 0, null, lead);   // you lead (index 0)
+        you += peg[0]; opp += peg[1];
+      }
+      return { lead, you: you / SAMPLES, opp: opp / SAMPLES, net: (you - opp) / SAMPLES };
+    }).sort((a, b) => b.net - a.net);
+
+    const maxAbs = Math.max(...rows.map(r => Math.abs(r.net)), 0.01);
+    let h = "<table><tr><th>lead</th><th>your pts</th><th>opp pts</th><th>net</th></tr>";
+    rows.forEach((r, i) => {
+      const w = Math.round(Math.abs(r.net) / maxAbs * 80);          // bar length in px
+      const col = r.net >= 0 ? "#5ad07f" : "#ff6f6f";
+      const bar = "<span style='display:inline-flex;align-items:center;gap:7px'>" +
+                  "<span style='height:9px;width:" + w + "px;background:" + col + ";border-radius:3px'></span>" +
+                  "<span>" + (r.net >= 0 ? "+" : "") + r.net.toFixed(2) + "</span></span>";
+      h += "<tr class='" + (i === 0 ? "best" : "") + "'><td>" + J.chip(r.lead) + "</td>" +
+           "<td>" + r.you.toFixed(2) + "</td><td>" + r.opp.toFixed(2) + "</td>" +
+           "<td style='text-align:left'>" + bar + "</td></tr>";
+    });
+    h += "</table><div class='muted' style='margin-top:8px'>Higher net is better; lower opponent points is safer. " +
+         "Opponent hands sampled from the unseen cards, both sides pegging greedily.</div>";
+    out.innerHTML = h;
+  }
+
+  document.getElementById("ldGo").onclick = run;
+  document.getElementById("ldClear").onclick = () => {
+    document.getElementById("ldHand").value = "";
+    document.getElementById("ldCut").value = "";
+    document.getElementById("ldOut").innerHTML = "";
+    document.getElementById("ldMsg").textContent = "";
+  };
+  document.getElementById("ldCut").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+  ["ldHand", "ldCut"].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener("change", run); el.addEventListener("input", run);   // live update
+  });
+  run();
+})();
+</script>
+```
+
+:::
+
+# Crib Throws
+
+## Row
+
+::: {.card title="Your Crib — you throw → maximise"}
+```{=html}
+<table class="hmt" id="heatOwn"></table>
+<div id="keyOwn" class="hmkey" style="margin-top:12px;color:#9aa7bd;font-size:13px;line-height:1.7;"></div>
+```
+:::
+
+::: {.card title="Opponent's Crib — you throw → minimise"}
+```{=html}
+<table class="hmt" id="heatOpp"></table>
+<div id="keyOpp" class="hmkey" style="margin-top:12px;color:#9aa7bd;font-size:13px;line-height:1.7;"></div>
+
+<style>
+  /* Fill the card: 14 equal columns, full width. */
+  table.hmt { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
+  table.hmt th { color:#9aa7bd; font-weight:600; padding:2px 4px; text-align:center; }
+  table.hmt td { height:30px; text-align:center; color:#10151f; border:1px solid rgba(0,0,0,.15); }
+  table.hmt td:hover { outline:2px solid #fff; outline-offset:-2px; }
+  /* Rank badges on the heatmap axes, styled like card chips. */
+  .hmr { display:inline-block; min-width:20px; background:#f4f6fb; color:#10151f; border:1px solid rgba(0,0,0,.2);
+         border-radius:4px; padding:1px 4px; font-weight:700; font-size:12px; font-variant-numeric:tabular-nums; }
+</style>
+<script>
+(function () {
+  const RANKS = window.DASH.ranks, CRIB = window.DASH.crib;
+  let lo = 99, hi = 0;
+  CRIB.forEach(r => r.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+  function ramp(t) {                                  // 0 = green, .5 = yellow, 1 = red
+    let r, g, b;
+    if (t < 0.5) { const u = t / 0.5; r = 26 + 228 * u; g = 152 + 72 * u; b = 80 + 59 * u; }
+    else { const u = (t - 0.5) / 0.5; r = 254 - 39 * u; g = 224 - 176 * u; b = 139 - 100 * u; }
+    return "rgb(" + (r|0) + "," + (g|0) + "," + (b|0) + ")";
+  }
+  function build(id, persp) {                         // own: high=green; opp: high=red
+    const sign = persp === "opp" ? "-" : "+";
+    const badge = r => "<span class='hmr'>" + r + "</span>";
+    let h = "<tr><th></th>" + RANKS.map(r => "<th>" + badge(r) + "</th>").join("") + "</tr>";
+    for (let i = 0; i < 13; i++) {
+      h += "<tr><th>" + badge(RANKS[i]) + "</th>";
+      for (let j = 0; j < 13; j++) {
+        const v = CRIB[i][j], t = (v - lo) / (hi - lo);
+        const col = persp === "opp" ? ramp(t) : ramp(1 - t);
+        h += "<td title='" + RANKS[i] + "+" + RANKS[j] + ": " + v.toFixed(2) + "' style='background:" + col + "'>" + sign + v.toFixed(1) + "</td>";
+      }
+      h += "</tr>";
+    }
+    document.getElementById(id).innerHTML = h;
+  }
+  build("heatOwn", "own");
+  build("heatOpp", "opp");
+
+  const pairs = [];
+  for (let i = 0; i < 13; i++) for (let j = i; j < 13; j++) pairs.push({ p: RANKS[i] + "+" + RANKS[j], v: CRIB[i][j] });
+  const safest = [...pairs].sort((a, b) => a.v - b.v).slice(0, 3);
+  const worst  = [...pairs].sort((a, b) => b.v - a.v).slice(0, 3);
+  const list = (arr, sign) => arr.map(x => x.p + " (" + sign + x.v.toFixed(1) + ")").join(", ");
+  // A gradient strip so the cell colors have a key. `grad` left->right, with end labels.
+  const legend = (grad, left, right) =>
+    "<div style='display:flex;align-items:center;gap:8px;margin-bottom:10px'>" +
+    "<span style='white-space:nowrap'>" + left + "</span>" +
+    "<div style='flex:1;height:10px;border-radius:5px;background:linear-gradient(to right," + grad + ")'></div>" +
+    "<span style='white-space:nowrap'>" + right + "</span>" +
+    "<span style='color:#778199'>(" + lo.toFixed(1) + "–" + hi.toFixed(1) + ")</span></div>";
+  document.getElementById("keyOwn").innerHTML =
+    legend("#d73027,#fee08b,#1a9850", "Weak", "Strong") +
+    "<b style='color:#5ad07f'>Explanation:</b> Higher is better in your crib.<br>" +
+    "Best: " + list(worst, "+") + "<br>Weakest: " + list(safest, "+");
+  document.getElementById("keyOpp").innerHTML =
+    legend("#1a9850,#fee08b,#d73027", "Safe", "Risky") +
+    "<b style='color:#ff6f6f'>Explanation:</b> Lower is safer to give away.<br>" +
+    "Safest: " + list(safest, "") + "<br>Most dangerous: " + list(worst, "");
+})();
+</script>
+```
+:::
+
+# Discard Advisor
+
+::: {.card title="What should I throw?"}
+
+```{=html}
+<style>
+  #ad { width:100%; }
+  #ad input, #ad select { background:#10151f; color:#e8edf5; border:1px solid #2a3447; border-radius:6px; padding:5px 8px; }
+  #ad button { background:#2c7fb8; color:#fff; border:0; border-radius:6px; padding:6px 14px; cursor:pointer; }
+  #ad button.clear { background:#3a4763; }
+  #ad .row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; justify-content:flex-start; }
+  #ad table { border-collapse:collapse; width:100%; font-size:13px; }
+  #ad thead th { position:sticky; top:0; background:#19202e; }
+  #ad th, #ad td { padding:4px 8px; border-bottom:1px solid #2a3447; text-align:right; }
+  #ad th:nth-child(-n+2), #ad td:nth-child(-n+2) { text-align:left; }
+  #ad tr.best td { background:rgba(90,208,127,.12); font-weight:600; }
+  #ad .scroll { max-height:360px; overflow:auto; margin-top:12px; border:1px solid #2a3447; border-radius:8px; }
+  #ad .muted { color:#9aa7bd; font-size:12.5px; }
+</style>
+
+<div id="ad">
+  <div class="row" style="margin-bottom:8px">
+    <label>Your hand (6) <input id="adHand" size="24" value="" placeholder="e.g. 5H,5S,4D,6C,JH,KS" data-pick="6" data-group="ad" data-label="Your 6-card hand"></label>
+    <label>Crib <select id="adCrib"><option value="" selected>—</option><option value="mine">mine</option><option value="theirs">theirs</option></select></label>
+    <button id="adClear" class="clear">Clear</button>
+  </div>
+  <div id="adMsg" class="muted"></div>
+  <div id="adOut"></div>
+</div>
+
+<script>
+(function () {
+  const J = window.CribJS, CRIB = window.DASH.crib;
+
+  function stage(my, opp) {                           // mirrors discard_advice.py
+    const leader = Math.max(my, opp), urgency = Math.min(Math.max(leader, 0), 120) / 121, gap = my - opp;
+    const risk = Math.max(-0.7, Math.min(0.7, -0.8 * urgency * (gap / 25)));
+    const defense = Math.max(0, Math.min(0.6, 0.6 * urgency * Math.max(gap, 0) / 25));
+    return { risk, defense };
+  }
+
+  function advise() {
+    const msg = document.getElementById("adMsg"), out = document.getElementById("adOut");
+    const cribVal = document.getElementById("adCrib").value;
+    const rawHand = document.getElementById("adHand").value.trim();
+    if (!rawHand || !cribVal) { msg.textContent = "Enter your 6 cards and choose whose crib it is."; out.innerHTML = ""; return; }
+    let cards;
+    try { cards = J.parseList(rawHand); }
+    catch (e) { msg.textContent = e.message; out.innerHTML = ""; return; }
+    if (cards.length !== 6) { msg.textContent = "Enter exactly 6 cards."; out.innerHTML = ""; return; }
+    if (new Set(cards.map(c => c.id)).size !== 6) { msg.textContent = "Duplicate card."; out.innerHTML = ""; return; }
+
+    const isDealer = cribVal === "mine";
+    const { risk, defense } = stage(0, 0);   // pure expected value (no score-based stance)
+    const held = new Set(cards.map(c => c.id));
+    const unseen = J.fullDeck().filter(c => !held.has(c.id));
+
+    const throws = [];
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) throws.push([cards[a], cards[b]]);
+    const opts = throws.map(thr => {
+      const keep = cards.filter(c => c !== thr[0] && c !== thr[1]);
+      let s = 0, ss = 0;
+      for (const st of unseen) { const v = J.scoreHand(keep, st, false); s += v; ss += v * v; }
+      const handEV = s / unseen.length, handSD = Math.sqrt(Math.max(ss / unseen.length - handEV * handEV, 0));
+      const cribEV = CRIB[thr[0].rank - 1][thr[1].rank - 1];
+      const you = isDealer ? handEV + cribEV : handEV, oppPts = isDealer ? 0 : cribEV, net = you - oppPts;
+      let score = net + risk * handSD; if (!isDealer) score -= defense * cribEV;
+      return { thr, keep, handEV, handSD, cribEV, you, oppPts, net, score };
+    }).sort((a, b) => b.score - a.score);
+
+    const fc = arr => J.chips(arr);
+    const cribHdr = isDealer ? "crib→you" : "crib→opp";
+    let h = "<div class='scroll'><table><thead><tr><th>throw</th><th>keep</th><th>hand</th><th>" +
+            cribHdr + "</th><th>YOU</th><th>OPP</th><th>net</th><th>sd</th><th>score</th></tr></thead><tbody>";
+    opts.forEach((o, i) => {
+      h += "<tr class='" + (i === 0 ? "best" : "") + "'><td>" + fc(o.thr) + "</td><td>" + fc(o.keep) + "</td>" +
+           "<td>" + o.handEV.toFixed(2) + "</td><td>" + o.cribEV.toFixed(2) + "</td><td>" + o.you.toFixed(2) + "</td>" +
+           "<td>" + o.oppPts.toFixed(2) + "</td><td>" + (o.net >= 0 ? "+" : "") + o.net.toFixed(2) + "</td>" +
+           "<td>" + o.handSD.toFixed(2) + "</td><td>" + o.score.toFixed(2) + "</td></tr>";
+    });
+    h += "</tbody></table></div>";
+
+    const b = opts[0];
+    const rec = isDealer
+      ? "Throw <b>" + fc(b.thr) + "</b> (keep " + fc(b.keep) + "): you score ~" + b.you.toFixed(2) +
+        " (hand " + b.handEV.toFixed(2) + " + your crib " + b.cribEV.toFixed(2) + ")."
+      : "Throw <b>" + fc(b.thr) + "</b> (keep " + fc(b.keep) + "): you score ~" + b.you.toFixed(2) +
+        " and hand the opponent ~" + b.oppPts.toFixed(2) + " (net " + (b.net >= 0 ? "+" : "") + b.net.toFixed(2) + ").";
+    const bd = J.scoreBreakdown(b.keep, null, false);   // intrinsic points before the cut
+    const why = "<div class='muted' style='margin-top:4px'>Kept hand before the cut (" + bd.total +
+                " pts): " + J.breakdownText(bd) + ".</div>";
+    msg.innerHTML = "<span style='color:#5ad07f'>" + rec + "</span> (crib uses the average table; hand value is exact.)" + why;
+    out.innerHTML = h;
+  }
+
+  document.getElementById("adClear").onclick = () => {
+    document.getElementById("adHand").value = "";
+    document.getElementById("adCrib").value = "";
+    document.getElementById("adMsg").innerHTML = "";
+    document.getElementById("adOut").innerHTML = "";
+  };
+  document.getElementById("adHand").addEventListener("keydown", e => { if (e.key === "Enter") advise(); });
+  ["adHand", "adCrib"].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener("change", advise); el.addEventListener("input", advise);   // live update
+  });
+  advise();
+})();
+</script>
+```
+
+:::
+
+# Game Review
+
+::: {.card title="Review one deal — play-by-play & accuracy" #grCard}
+
+```{=html}
+<style>
+  /* This card has a lot of stacked sections; opt out of Quarto's fill layout
+     (which was stretching/overlapping them) and let it scroll normally. */
+  #grCard .card-body { display:block !important; overflow:auto; }
+  #grCard .card-body > * { flex:0 0 auto !important; }
+  #gr { width:100%; }
+  #gr > * { flex:0 0 auto !important; }
+  #gr input, #gr select { background:#10151f; color:#e8edf5; border:1px solid #2a3447; border-radius:6px; padding:5px 8px; font-family:inherit; }
+  #gr label { font-size:13px; color:#cdd6e6; display:flex; flex-direction:column; gap:3px; }
+  #gr button { background:#2c7fb8; color:#fff; border:0; border-radius:6px; padding:6px 14px; cursor:pointer; }
+  #gr button.clear { background:#3a4763; }
+  #gr .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px 20px; margin:6px 0 12px; }
+  #gr table { border-collapse:collapse; width:100%; font-size:13px; }
+  #gr th, #gr td { padding:4px 8px; border-bottom:1px solid #2a3447; text-align:left; }
+  #gr td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  #gr tr.bl td { color:#ff6f6f; } #gr tr.mi td { color:#ffd166; }
+  #gr h4 { margin:16px 0 6px; color:#cdd6e6; font-size:14px; }
+  #gr .scroll { max-height:300px; overflow:auto; border:1px solid #2a3447; border-radius:8px; }
+  #gr .pill { display:inline-block; background:#202a3b; border:1px solid #2a3447; border-radius:8px; padding:8px 12px; margin-right:10px; }
+  #gr .big { font-size:22px; font-weight:700; }
+  #gr .muted { color:#9aa7bd; font-size:12.5px; }
+  /* Interactive pegging builder */
+  #gr .pegwrap { border:1px solid #2a3447; border-radius:10px; padding:10px 12px; margin-top:4px; background:#141a26; }
+  #gr .pegbar { font-size:14px; margin-bottom:6px; }
+  #gr .pegcards { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0; }
+  #gr .pegcard { background:#202a3b; border:1px solid #2a3447; border-radius:8px; padding:6px 8px; cursor:pointer; touch-action:manipulation; }
+  #gr .pegcard:hover:not(.dis) { border-color:#2c7fb8; }
+  #gr .pegcard.dis { opacity:.32; cursor:not-allowed; }
+  #gr .pegctl { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+  /* CSV load / multi-deal navigator */
+  #gr .gamebar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;
+                 padding:10px 12px; border:1px solid #2a3447; border-radius:10px; background:#141a26; }
+  #gr .gamebar input[type=file] { font-size:12px; max-width:230px; }
+  #gr .gamebar b { color:var(--ink, #e8edf5); }
+  /* Discard picker: two dropdowns (pick 2 of the 6 hand cards), each styled
+     exactly like the Dealer dropdown — full width, stacked. */
+  #gr .dpick { display:flex; flex-direction:column; gap:3px; }
+  #gr .dpick select.dsel { width:100%; }
+  #gr .dpick .hint { color:#9aa7bd; font-size:12px; }
+</style>
+
+<div id="gr">
+  <div class="gamebar">
+    <label style="flex-direction:row;align-items:center;gap:6px">Load game CSV
+      <input type="file" id="grCsv" accept=".csv,text/csv"></label>
+    <button id="grPrev" type="button" class="clear" style="display:none">&lsaquo; Prev</button>
+    <span id="grNav" class="muted"></span>
+    <button id="grNext" type="button" class="clear" style="display:none">Next &rsaquo;</button>
+    <button id="grDownload" type="button" class="clear" style="display:none">Download CSV</button>
+  </div>
+  <div class="grid">
+    <label>Player 0 hand (6) <input id="grH0" value="" placeholder="e.g. AH,3D,4S,7H,4D,AD"></label>
+    <label>Player 1 hand (6) <input id="grH1" value="" placeholder="6 cards, comma-separated"></label>
+    <label>Cut card <input id="grCut" value="" placeholder="e.g. QS"></label>
+    <label>Player 0 discard <span class="muted">(pick 2 from the hand)</span>
+      <input type="hidden" id="grD0" value=""><div id="grD0Box" class="dpick"></div></label>
+    <label>Player 1 discard <span class="muted">(pick 2 from the hand)</span>
+      <input type="hidden" id="grD1" value=""><div id="grD1Box" class="dpick"></div></label>
+    <label>Dealer (has the crib)
+      <select id="grDealer"><option value="" selected>—</option><option value="0">Player 0</option><option value="1">Player 1</option></select></label>
+  </div>
+  <div style="margin-bottom:10px"><button id="grSave">Save deal &amp; next &rsaquo;</button>
+    <button id="grClear" class="clear">Clear setup</button> <span id="grMsg" class="muted"></span></div>
+  <div id="grPeg"></div>
+  <div id="grOut"></div>
+</div>
+
+<script>
+(function () {
+  const J = window.CribJS, CRIB = window.DASH.crib;
+  const v = r => J.value(r);
+  const $ = id => document.getElementById(id);
+
+  let recorded = [];   // ordered list of played card ids; player/turn is derived by the rules
+  let sigPrev = null;  // setup signature, so we only wipe `recorded` when the deal changes
+
+  // discard grade: exact hand EV (over 46 starters) + crib table, like the Advisor
+  function gradeDiscard(hand, discard, isDealer) {
+    const held = new Set(hand.map(c => c.id));
+    const unseen = J.fullDeck().filter(c => !held.has(c.id));
+    const throws = [];
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) throws.push([hand[a], hand[b]]);
+    const opts = throws.map(thr => {
+      const keep = hand.filter(c => c !== thr[0] && c !== thr[1]);
+      let s = 0; for (const st of unseen) s += J.scoreHand(keep, st, false);
+      const handEV = s / unseen.length, cribEV = CRIB[thr[0].rank - 1][thr[1].rank - 1];
+      return { thr, total: handEV + (isDealer ? cribEV : -cribEV) };
+    }).sort((a, b) => b.total - a.total);
+    const chosen = opts.find(o => o.thr.every(c => discard.some(d => d.id === c.id)));
+    return { best: opts[0], chosen, loss: Math.max(opts[0].total - chosen.total, 0) };
+  }
+
+  // Read + validate the deal setup. Returns {ok, ...} or {ok:false,msg}.
+  function parseSetup() {
+    const rawH0 = $("grH0").value.trim(), rawH1 = $("grH1").value.trim(), rawCut = $("grCut").value.trim();
+    const dealerVal = $("grDealer").value;
+    if (!rawH0 || !rawH1 || !rawCut || dealerVal === "")
+      return { ok: false, msg: "Enter both 6-card hands, the cut, the discards, and the dealer." };
+    let h0, h1, d0, d1, cut, dealer;
+    try {
+      h0 = J.parseList(rawH0); h1 = J.parseList(rawH1);
+      d0 = J.parseList($("grD0").value); d1 = J.parseList($("grD1").value);
+      cut = J.parseCard(rawCut); dealer = +dealerVal;
+    } catch (e) { return { ok: false, msg: e.message }; }
+    if (h0.length !== 6 || h1.length !== 6) return { ok: false, msg: "Each hand needs 6 cards." };
+    if (d0.length !== 2 || d1.length !== 2) return { ok: false, msg: "Each discard needs 2 cards." };
+    if (!d0.every(c => h0.some(x => x.id === c.id))) return { ok: false, msg: "P0's discard must be 2 of P0's cards." };
+    if (!d1.every(c => h1.some(x => x.id === c.id))) return { ok: false, msg: "P1's discard must be 2 of P1's cards." };
+    const all = h0.concat(h1, [cut]);
+    if (new Set(all.map(c => c.id)).size !== all.length) return { ok: false, msg: "Duplicate card across hands/cut." };
+    const kept = [h0.filter(c => !d0.some(x => x.id === c.id)), h1.filter(c => !d1.some(x => x.id === c.id))];
+    const sig = ["grH0", "grH1", "grCut", "grD0", "grD1", "grDealer"].map(id => $(id).value).join("|");
+    return { ok: true, h0, h1, d0, d1, cut, dealer, kept, sig };
+  }
+
+  // Replay `recorded` against the kept hands. Returns the full event list + scoring,
+  // and (if pegging isn't finished) the player who must act next plus their cards.
+  function simulate(kept, dealer, rec) {
+    rec = rec || recorded;                              // default to the live click list
+    const rem = [kept[0].slice(), kept[1].slice()];
+    let turn = 1 - dealer, pile = [], count = 0, last = null, ridx = 0;
+    const events = [], pegPts = [0, 0], pegLoss = [0, 0];
+    let awaiting = null, err = null;
+    while (rem[0].length || rem[1].length) {
+      const opp = 1 - turn;
+      const legal = rem[turn].filter(c => count + v(c.rank) <= 31);
+      if (legal.length) {
+        if (ridx >= rec.length) { awaiting = turn; break; }           // need the next click
+        const cid = rec[ridx++];
+        const card = rem[turn].find(c => c.id === cid);
+        if (!card || count + v(card.rank) > 31) { err = "recorded play out of order"; break; }
+        // grade by EXACT perfect-info minimax (matches the Python analyzer)
+        const g = J.pegGrade(rem, turn, pile, count, last, card);
+        const loss = g ? g.loss : 0, bestCard = g ? g.best : null;
+        rem[turn] = rem[turn].filter(c => c.id !== card.id);
+        pile.push(card); count += v(card.rank); last = turn;
+        const pts = J.pegPoints(pile, count);
+        pegLoss[turn] += loss; pegPts[turn] += pts;
+        events.push({ player: turn, card, count, pts, loss, best: bestCard });
+        if (count === 31) { events.push({ reset: "31" }); pile = []; count = 0; last = null; turn = opp; }
+        else if (!(rem[0].length || rem[1].length)) { pegPts[turn] += 1; events.push({ lastcard: turn }); break; }
+        else turn = opp;
+      } else {
+        const oppLegal = rem[opp].filter(c => count + v(c.rank) <= 31);
+        if (!oppLegal.length) { if (last !== null && count !== 31) { events.push({ go: last }); pegPts[last] += 1; } turn = (last !== null) ? 1 - last : opp; pile = []; count = 0; last = null; }
+        else { events.push({ sayGo: turn }); turn = opp; }
+      }
+    }
+    const done = !(rem[0].length || rem[1].length) && awaiting === null;
+    return { events, pegPts, pegLoss, awaiting, rem, count, pile, turn, done, err };
+  }
+
+  // The interactive "build the pegging by clicking" panel.
+  function renderPeg(sim, dealer) {
+    const pone = 1 - dealer;
+    let h = "<h4>Pegging</h4><div class='pegwrap'>";
+    h += "<div class='pegbar'>Count: <b>" + sim.count + "</b> &nbsp;·&nbsp; Pile: " +
+         (sim.pile.length ? J.chips(sim.pile) : "<span class='muted'>(empty)</span>") + "</div>";
+    if (sim.err) {
+      h += "<div style='color:#ff6f6f'>⚠ " + sim.err + " — press “Reset pegging”.</div>";
+    } else if (sim.done) {
+      h += "<div class='muted'>Pegging complete — all eight cards played.</div>";
+    } else if (sim.awaiting !== null) {
+      const t = sim.awaiting;
+      h += "<div style='margin:4px 0'>Click the card <b>P" + t + (t === pone ? " (pone, leads)" : "") +
+           "</b> played:</div><div class='pegcards'>";
+      sim.rem[t].forEach(c => {
+        const ok = sim.count + v(c.rank) <= 31;
+        h += "<button type='button' class='pegcard" + (ok ? "" : " dis") + "'" +
+             (ok ? " data-cid='" + c.id + "'" : "") + ">" + J.chip(c) + "</button>";
+      });
+      h += "</div>";
+      const o = 1 - t;
+      if (sim.rem[o].length) h += "<div class='muted'>P" + o + " still holds: " + J.chips(sim.rem[o]) + "</div>";
+    }
+    h += "<div class='pegctl'>" +
+         "<button type='button' id='pegUndo' class='clear'>Undo</button>" +
+         "<button type='button' id='pegReset' class='clear'>Reset pegging</button></div>";
+    h += "</div>";
+    return h;
+  }
+
+  // Grades, the show, pegboard and quality (everything downstream of the pegging).
+  function renderOut(sim, s) {
+    const { h0, h1, d0, d1, cut, dealer, kept } = s;
+    const dg = [gradeDiscard(h0, d0, dealer === 0), gradeDiscard(h1, d1, dealer === 1)];
+    const pone = 1 - dealer, heels = cut.rank === 11 ? 2 : 0;
+    const showP = [];
+    showP[pone] = J.scoreHand(kept[pone], cut, false);
+    showP[dealer] = J.scoreHand(kept[dealer], cut, false);
+    const cribShow = J.scoreHand(d0.concat(d1), cut, true);
+    const fc = arr => J.chips(arr);
+    let H = "";
+
+    H += "<h4>Discards</h4><table><tr><th>player</th><th>threw</th><th>best</th><th class='num'>loss</th></tr>";
+    [0, 1].forEach(p => {
+      const g = dg[p], cls = g.loss >= 2 ? "bl" : (g.loss >= 1 ? "mi" : "");
+      H += "<tr class='" + cls + "'><td>P" + p + (p === dealer ? " (crib)" : "") + "</td><td>" + fc(g.chosen.thr) +
+           "</td><td>" + (g.loss < 0.005 ? "—" : fc(g.best.thr)) + "</td><td class='num'>" + g.loss.toFixed(2) + "</td></tr>";
+    });
+    H += "</table>";
+
+    H += "<h4>Pegging play-by-play</h4>";
+    if (heels) H += "<div class='muted'>His heels: dealer P" + dealer + " +2 (Jack cut).</div>";
+    H += "<div class='scroll'><table><tr><th>#</th><th>player</th><th>play</th><th class='num'>count</th><th class='num'>pts</th><th>note</th></tr>";
+    let n = 0;
+    if (!sim.events.length) H += "<tr><td colspan='6' class='muted'>No plays yet — click cards above.</td></tr>";
+    sim.events.forEach(st => {
+      if (st.reset)                { H += "<tr><td></td><td colspan='5' class='muted'>— reset (" + st.reset + ") —</td></tr>"; return; }
+      if (st.go !== undefined)     { H += "<tr><td></td><td>P" + st.go + "</td><td class='muted'>go</td><td class='num'>+1</td><td></td><td class='muted'>go point</td></tr>"; return; }
+      if (st.sayGo !== undefined)  { H += "<tr><td></td><td>P" + st.sayGo + "</td><td class='muted'>go</td><td></td><td></td><td class='muted'>can't play</td></tr>"; return; }
+      if (st.lastcard !== undefined){ H += "<tr><td></td><td>P" + st.lastcard + "</td><td class='muted'>last card</td><td class='num'>+1</td><td></td><td></td></tr>"; return; }
+      n++;
+      const cls = st.loss >= 2 ? "bl" : (st.loss >= 1 ? "mi" : "");
+      const note = st.loss > 0.005 ? "better: " + J.chip(st.best) + " (−" + st.loss.toFixed(2) + ")" : "";
+      H += "<tr class='" + cls + "'><td>" + n + "</td><td>P" + st.player + "</td><td>" + J.chip(st.card) +
+           "</td><td class='num'>" + st.count + "</td><td class='num'>" + (st.pts || "") + "</td><td>" + note + "</td></tr>";
+    });
+    H += "</table></div>";
+
+    const bdPone = J.scoreBreakdown(kept[pone], cut, false);
+    const bdDeal = J.scoreBreakdown(kept[dealer], cut, false);
+    const bdCrib = J.scoreBreakdown(d0.concat(d1), cut, true);
+    H += "<h4>The show</h4><table><tr><th>who</th><th>cards</th><th>breakdown</th><th class='num'>points</th></tr>";
+    const showRow = (who, cards, bd) =>
+      "<tr><td>" + who + "</td><td>" + J.chips(cards) + J.chip(cut) +
+      "</td><td class='muted'>" + J.breakdownText(bd) + "</td><td class='num'>" + bd.total + "</td></tr>";
+    H += showRow("P" + pone + " hand (pone)", kept[pone], bdPone);
+    H += showRow("P" + dealer + " hand (dealer)", kept[dealer], bdDeal);
+    H += showRow("Crib (P" + dealer + ")", d0.concat(d1), bdCrib);
+    H += "</table>";
+
+    // Luck on the cut: actual show points vs expected over every possible starter.
+    const expP = J.expectedShow(kept[pone], false);
+    const expD = J.expectedShow(kept[dealer], false), expC = J.expectedShow(d0.concat(d1), true);
+    const lk = (a, e) => (a - e >= 0 ? "+" : "") + (a - e).toFixed(1);
+    H += "<div class='muted' style='margin-top:6px'>Luck on the cut — " +
+      "P" + pone + ": " + lk(bdPone.total, expP) + " vs expected " + expP.toFixed(1) + "; " +
+      "P" + dealer + ": " + lk(bdDeal.total + bdCrib.total, expD + expC) +
+      " vs expected " + (expD + expC).toFixed(1) + " (hand + crib).</div>";
+
+    const pegPts = sim.pegPts, pegLoss = sim.pegLoss;
+    const dealTot = [];
+    dealTot[pone] = pegPts[pone] + showP[pone];
+    dealTot[dealer] = pegPts[dealer] + showP[dealer] + cribShow + heels;
+    // real running board for a loaded game = score before this deal + this deal's points
+    const cumulative = curStart ? [curStart[0] + dealTot[0], curStart[1] + dealTot[1]] : null;
+    const pegRow = (p, label) => {
+      const boardVal = cumulative ? cumulative[p] : dealTot[p];   // the bar shows game position when known
+      const pct = Math.max(0, Math.min(100, boardVal / 121 * 100));
+      const col = p === 0 ? "#5ad07f" : "#5aa9ff";
+      const src = p === dealer
+        ? (pegPts[p] + " peg + " + showP[p] + " hand + " + cribShow + " crib" + (heels ? " + " + heels + " heels" : ""))
+        : (pegPts[p] + " peg + " + showP[p] + " hand");
+      const head = cumulative
+        ? "<b style='color:" + col + "'>" + cumulative[p] + "</b> / 121 after this deal <span style='opacity:.8'>(+" + dealTot[p] + ": " + src + ")</span>"
+        : "<b style='color:" + col + "'>" + dealTot[p] + "</b> this deal (" + src + ")";
+      return "<div style='margin:8px 0'>" +
+        "<div class='muted' style='margin-bottom:3px'>" + label + " — " + head + "</div>" +
+        "<div style='position:relative;height:16px;background:#10151f;border:1px solid #2a3447;border-radius:8px'>" +
+        "<div style='position:absolute;left:" + (91 / 121 * 100) + "%;top:-3px;bottom:-3px;width:2px;background:#ff6f6f' title='skunk line (91)'></div>" +
+        "<div style='position:absolute;left:0;top:0;bottom:0;width:" + pct + "%;background:" + col + ";border-radius:7px;opacity:.85'></div>" +
+        "</div></div>";
+    };
+    H += "<h4>Pegboard <span class='muted' style='font-weight:400'>(" +
+      (cumulative ? "running game score" : "points this deal") + " toward 121; red line = skunk at 91)</span></h4>";
+    H += pegRow(0, "Player 0") + pegRow(1, "Player 1");
+
+    H += "<h4>Decision quality <span class='muted' style='font-weight:400'>(expected points lost — lower is better)</span></h4>";
+    H += "<div class='muted' style='margin-bottom:4px'>This deal</div><div>";
+    [0, 1].forEach(p => {
+      const tot = dg[p].loss + pegLoss[p];
+      const col = tot <= 1 ? "#5ad07f" : tot <= 3 ? "#ffd166" : "#ff6f6f";
+      const acc = 100 * Math.exp(-tot / 2.5);
+      H += "<span class='pill'>P" + p + " lost <span class='big' style='color:" + col + "'>" + tot.toFixed(2) + "</span> " +
+           "<span class='muted'>(" + dg[p].loss.toFixed(2) + " discard / " + pegLoss[p].toFixed(2) + " peg) · quality " + acc.toFixed(0) + "</span></span>";
+    });
+    H += "</div>";
+    // Game-to-date totals (loaded games only): sum losses over every deal up to here.
+    if (cumulative && loadedDeals) {
+      const cumDisc = [0, 0], cumPeg = [0, 0];
+      for (let i = 0; i <= dealIdx && i < loadedDeals.length; i++) {
+        const gi = loadedDeals[i]; if (!gi || !gi.reviewable) continue;
+        const dpi = dealParsed(gi);
+        const smi = simulate(dpi.kept, dpi.dealer, gi.plays);
+        cumDisc[0] += gradeDiscard(dpi.h0, dpi.d0, dpi.dealer === 0).loss;
+        cumDisc[1] += gradeDiscard(dpi.h1, dpi.d1, dpi.dealer === 1).loss;
+        cumPeg[0] += smi.pegLoss[0]; cumPeg[1] += smi.pegLoss[1];
+      }
+      H += "<div class='muted' style='margin:8px 0 4px'>Game so far (through deal " + (loadedDeals[dealIdx].no) + ")</div><div>";
+      [0, 1].forEach(p => {
+        const tot = cumDisc[p] + cumPeg[p];
+        const col = tot <= 3 ? "#5ad07f" : tot <= 8 ? "#ffd166" : "#ff6f6f";
+        H += "<span class='pill'>P" + p + " lost <span class='big' style='color:" + col + "'>" + tot.toFixed(2) + "</span> " +
+             "<span class='muted'>(" + cumDisc[p].toFixed(2) + " discard / " + cumPeg[p].toFixed(2) + " peg)</span></span>";
+      });
+      H += "</div>";
+    }
+    H += "<div class='muted' style='margin-top:8px'>" + (sim.done ? "" : "Pegging in progress — figures reflect the plays so far. ") +
+         "Points lost = expected points given up vs the best option (the objective measure). Pegging 'best' is exact " +
+         "perfect-information minimax over both known hands (matches the Python analyzer); the discard grade's crib term " +
+         "uses the average table. Quality = 100*exp(-loss/2.5) is an optional relative index.</div>";
+    return H;
+  }
+
+  function render() {
+    buildDiscardChips();                                   // refresh the pick-2 selectors from the hands
+    const s = parseSetup();
+    if (!s.ok) { $("grMsg").textContent = s.msg; $("grPeg").innerHTML = ""; $("grOut").innerHTML = ""; return; }
+    $("grMsg").textContent = "";
+    if (s.sig !== sigPrev) { recorded = []; sigPrev = s.sig; }   // new deal -> fresh pegging
+    const sim = simulate(s.kept, s.dealer);
+    $("grPeg").innerHTML = renderPeg(sim, s.dealer);
+    $("grOut").innerHTML = renderOut(sim, s);
+  }
+
+  // One delegated handler for the pegging card clicks + control buttons.
+  $("grPeg").addEventListener("click", e => {
+    const card = e.target.closest("[data-cid]");
+    if (card && !card.classList.contains("dis")) { recorded.push(card.dataset.cid); render(); return; }
+    if (e.target.id === "pegUndo") { recorded.pop(); render(); }
+    else if (e.target.id === "pegReset") { recorded = []; render(); }
+  });
+
+  // Discard pickers: two compact dropdowns per player, each listing the 6 hand
+  // cards; the second excludes the first so you can't pick the same card twice.
+  function buildDiscardChips() {
+    [0, 1].forEach(p => {
+      const box = $("grD" + p + "Box"); if (!box) return;
+      let hand;
+      try { hand = J.parseList($("grH" + p).value); } catch (e) { hand = []; }
+      const uniq = new Set(hand.map(c => c.id));
+      if (hand.length !== 6 || uniq.size !== 6) {
+        box.innerHTML = "<span class='hint'>Enter a valid 6-card hand to pick discards.</span>";
+        return;
+      }
+      const nameOf = id => J.name(hand.find(c => c.id === id));   // id (e.g. "12S") -> "QS"
+      let sel = [];
+      try { sel = J.parseList($("grD" + p).value).map(c => c.id).filter(id => uniq.has(id)); } catch (e) { sel = []; }
+      sel = sel.slice(0, 2);
+      const a = sel[0] || "", b = sel[1] || "";
+      const opts = (selId, exclude) => "<option value=''>—</option>" +
+        hand.filter(c => c.id !== exclude)
+          .map(c => "<option value='" + c.id + "'" + (c.id === selId ? " selected" : "") + ">" + J.name(c) + "</option>").join("");
+      box.innerHTML = "<select class='dsel'>" + opts(a, b) + "</select>" +
+                      "<select class='dsel'>" + opts(b, a) + "</select>";
+      box.querySelectorAll("select").forEach(s => s.onchange = () => {
+        const vals = Array.from(box.querySelectorAll("select")).map(x => x.value).filter(Boolean);
+        $("grD" + p).value = [...new Set(vals)].map(nameOf).join(",");
+        curStart = null;                                   // editing breaks the loaded-game link
+        render();
+      });
+    });
+  }
+
+  $("grClear").onclick = () => {
+    ["grH0", "grH1", "grCut", "grD0", "grD1"].forEach(id => $(id).value = "");
+    $("grDealer").value = ""; recorded = []; sigPrev = null; curStart = null;
+    $("grMsg").textContent = ""; $("grPeg").innerHTML = ""; $("grOut").innerHTML = "";
+    buildDiscardChips();
+  };
+  ["grH0", "grH1", "grCut", "grD0", "grD1", "grDealer"].forEach(id => {
+    const el = $(id);
+    const onEdit = () => { curStart = null; render(); };   // editing breaks the loaded-game link
+    el.addEventListener("change", onEdit); el.addEventListener("input", onEdit);
+  });
+
+  // Load a whole game CSV and step through every deal (reusing the single review).
+  let loadedDeals = null, dealIdx = 0, loadedCsvText = "";
+  let curStart = null;   // cumulative game score [you, ai] BEFORE the deal on screen (CSV games only)
+
+  // Parse a loaded deal's name tokens into card objects (no DOM).
+  function dealParsed(g) {
+    const h0 = g.hands[0].map(J.parseCard), h1 = g.hands[1].map(J.parseCard);
+    const d0 = g.discards[0].map(J.parseCard), d1 = g.discards[1].map(J.parseCard);
+    const cut = J.parseCard(g.cut);
+    const kept = [h0.filter(c => !d0.some(x => x.id === c.id)), h1.filter(c => !d1.some(x => x.id === c.id))];
+    return { h0, h1, d0, d1, cut, dealer: g.dealer, kept };
+  }
+
+  // CSV parsing + deal reconstruction live once in window.CribStats (shared with
+  // the Game Stats tab) so the two tabs can never disagree.
+  const parseCsv = window.CribStats.parseCsv;
+  const reconstructDeals = window.CribStats.reconstructDeals;
+
+  function revealNav() { ["grPrev", "grNext", "grDownload"].forEach(id => $(id).style.display = ""); }
+
+  // Load deal i. i === loadedDeals.length is the blank "new deal" entry slot.
+  function loadDeal(i) {
+    if (!loadedDeals) loadedDeals = [];
+    const total = loadedDeals.length;
+    dealIdx = Math.max(0, Math.min(total, i));
+    if (dealIdx === total) {                              // blank slot for entering a new deal
+      $("grNav").innerHTML = "<b>New deal</b> (" + total + " saved)";
+      $("grPrev").disabled = total === 0; $("grNext").disabled = true;
+      ["grH0", "grH1", "grCut", "grD0", "grD1"].forEach(id => $(id).value = "");
+      $("grDealer").value = ""; recorded = []; sigPrev = null; curStart = null;
+      render(); return;
+    }
+    const g = loadedDeals[dealIdx];
+    curStart = g.scoreStart || null;                      // show the real running board for CSV games
+    $("grNav").innerHTML = "<b>Deal " + g.no + "</b> of " + total +
+      " — " + (g.dealer === 0 ? "P0" : "P1") + " deals";
+    $("grPrev").disabled = dealIdx === 0; $("grNext").disabled = false;
+    if (!g.reviewable) {
+      $("grMsg").textContent = "Deal " + g.no + " was incomplete (game ended) — not enough cards to review.";
+      $("grPeg").innerHTML = ""; $("grOut").innerHTML = ""; return;
+    }
+    $("grH0").value = g.hands[0].join(","); $("grH1").value = g.hands[1].join(",");
+    $("grCut").value = g.cut; $("grD0").value = g.discards[0].join(",");
+    $("grD1").value = g.discards[1].join(","); $("grDealer").value = String(g.dealer);
+    recorded = g.plays.slice();                          // replay this deal's pegging
+    const s = parseSetup(); sigPrev = s.ok ? s.sig : null;
+    render();
+  }
+
+  // Snapshot the current inputs as a deal, append it, then blank for the next.
+  function saveDeal() {
+    const s = parseSetup();
+    if (!s.ok) { $("grMsg").textContent = "Finish this deal first — " + s.msg; return; }
+    if (!loadedDeals) loadedDeals = [];
+    const g = {
+      no: loadedDeals.length + 1, dealer: s.dealer,
+      discards: [s.d0.map(c => J.name(c)), s.d1.map(c => J.name(c))],
+      cut: J.name(s.cut),
+      hands: [s.h0.map(c => J.name(c)), s.h1.map(c => J.name(c))],
+      plays: recorded.slice(), reviewable: true,
+    };
+    loadedDeals.push(g);
+    revealNav();
+    loadDeal(loadedDeals.length);                        // jump to a fresh blank deal
+    $("grMsg").textContent = "Saved deal " + g.no + " (" + loadedDeals.length +
+      " total). Enter the next deal, or use Prev to review.";
+  }
+
+  // Rebuild a CSV (same columns as the game export) from the saved deals.
+  function generateCsv() {
+    const rows = [["event", "deal", "player", "detail", "you_score", "ai_score"]];
+    const score = [0, 0];
+    (loadedDeals || []).filter(g => g.reviewable).forEach(g => {
+      const dd = [g.discards[0].map(J.parseCard), g.discards[1].map(J.parseCard)];
+      const hand = [g.hands[0].map(J.parseCard), g.hands[1].map(J.parseCard)];
+      const cut = J.parseCard(g.cut), dealer = g.dealer, pone = 1 - dealer;
+      const kept = [hand[0].filter(c => !dd[0].some(x => x.id === c.id)),
+                    hand[1].filter(c => !dd[1].some(x => x.id === c.id))];
+      const push = (e, p, det) => rows.push([e, g.no, p === null ? "" : p, det, score[0], score[1]]);
+      push("deal", dealer, (dealer === 0 ? "you" : "AI") + " deal");
+      push("discard", 0, g.discards[0].join(" ")); push("discard", 1, g.discards[1].join(" "));
+      push("cut", null, g.cut);
+      if (cut.rank === 11) { score[dealer] += 2; push("heels", dealer, "+2"); }
+      simulate(kept, dealer, g.plays).events.forEach(ev => {
+        if (ev.card) { if (ev.pts) score[ev.player] += ev.pts; push("play", ev.player, J.name(ev.card) + "→" + ev.count + (ev.pts ? " +" + ev.pts : "")); }
+        else if (ev.go !== undefined) { score[ev.go] += 1; push("go", ev.go, "+1"); }
+        else if (ev.lastcard !== undefined) { score[ev.lastcard] += 1; }
+      });
+      const pp = J.scoreHand(kept[pone], cut, false), dp = J.scoreHand(kept[dealer], cut, false);
+      const cp = J.scoreHand(g.discards[0].concat(g.discards[1]).map(J.parseCard), cut, true);
+      score[pone] += pp; push("show", pone, "hand " + pp);
+      score[dealer] += dp; push("show", dealer, "hand " + dp);
+      score[dealer] += cp; push("show", dealer, "crib " + cp);
+    });
+    return rows.map(r => r.map(x => {
+      const t = String(x); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    }).join(",")).join("\n");
+  }
+
+  $("grCsv").onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      loadedCsvText = String(reader.result);
+      try { loadedDeals = reconstructDeals(parseCsv(loadedCsvText)); }
+      catch (err) { $("grMsg").textContent = "Couldn't parse CSV: " + err.message; return; }
+      if (!loadedDeals.length) { $("grMsg").textContent = "No deals found in that CSV."; return; }
+      revealNav();
+      loadDeal(0);
+    };
+    reader.readAsText(file);
+  };
+  $("grSave").onclick = saveDeal;
+  $("grPrev").onclick = () => loadDeal(dealIdx - 1);
+  $("grNext").onclick = () => loadDeal(dealIdx + 1);
+  $("grDownload").onclick = () => {
+    const text = generateCsv();                          // rebuilt from all saved deals
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+    a.download = "cribbage_game.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+  };
+
+  render();
+})();
+</script>
+```
+
+:::
+
+# Game Stats
+
+::: {.card title="Game stats — drop a game CSV for a full breakdown" #gsCard}
+
+```{=html}
+<style>
+  #gsCard .card-body { display:block !important; overflow:auto; }
+  #gs { width:100%; font-size:13px; }
+  #gs .gsbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;
+               padding:10px 12px; border:1px solid #2a3447; border-radius:10px; background:#141a26; }
+  #gs label { color:#cdd6e6; display:flex; align-items:center; gap:6px; }
+  #gs input[type=file] { font-size:12px; max-width:240px; }
+  #gs h4 { margin:16px 0 6px; color:#cdd6e6; font-size:14px; }
+  #gs .gst { border-collapse:collapse; width:100%; max-width:560px; }
+  #gs .gst th, #gs .gst td { padding:4px 10px; border-bottom:1px solid #2a3447; text-align:left; }
+  #gs .gst td.num, #gs .gst th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  #gs .cyou { color:#5ad07f; } #gs .cai { color:#5aa9ff; }
+  #gs .gshero { font-size:16px; padding:10px 12px; border:1px solid #2a3447; border-radius:10px;
+                background:#202a3b; margin-bottom:6px; }
+  #gs .gshi { background:#202a3b; border:1px solid #2a3447; border-radius:10px; padding:9px 12px; margin:6px 0; }
+  #gs .gsscroll { max-height:340px; overflow:auto; border:1px solid #2a3447; border-radius:8px; }
+  #gs .muted { color:#9aa7bd; font-size:12.5px; }
+</style>
+
+<div id="gs">
+  <div class="gsbar">
+    <label>Load game CSV <input type="file" id="gsCsv" accept=".csv,text/csv"></label>
+    <span id="gsMsg" class="muted"></span>
+  </div>
+  <div id="gsOut" class="muted">Drop a CSV exported from the game (or downloaded from the Game Review) to get a full statistical breakdown — points by source, luck, decision efficiency, biggest mistakes, highlights, and a deal-by-deal table.</div>
+</div>
+
+<script>
+(function () {
+  const J = window.CribJS, S = window.CribStats, $ = id => document.getElementById(id);
+
+  function report(text) {
+    let deals;
+    try { deals = S.reconstructDeals(S.parseCsv(text)); }
+    catch (e) { $("gsMsg").textContent = "Couldn't parse: " + e.message; return; }
+    if (!deals.length) { $("gsMsg").textContent = "No deals found in that CSV."; return; }
+    $("gsMsg").textContent = "";
+    const t = S.aggregate(deals);
+    if (!t.nDeals) { $("gsOut").innerHTML = "<div class='muted'>No complete deals to analyse.</div>"; return; }
+
+    // who reached 121 first (pone counts first if both cross the same deal)
+    let winner = null, winDeal = null;
+    for (const dl of t.byDeal) {
+      if (winner !== null) break;
+      const p0 = dl.start[0] + dl.pts[0] >= 121, p1 = dl.start[1] + dl.pts[1] >= 121;
+      if (p0 && p1) { winner = 1 - dl.dealer; winDeal = dl.no; }
+      else if (p0) { winner = 0; winDeal = dl.no; }
+      else if (p1) { winner = 1; winDeal = dl.no; }
+    }
+    if (winner === null) winner = t.final[0] >= t.final[1] ? 0 : 1;
+    const skunk = Math.min(t.final[0], t.final[1]) < 91;
+
+    const r3 = (name, a, b) => "<tr><td>" + name + "</td><td class='num cyou'>" + a + "</td><td class='num cai'>" + b + "</td></tr>";
+    let H = "<div class='gshero'><b>Final — P0 " + t.final[0] + " · P1 " + t.final[1] + "</b> &nbsp;·&nbsp; " +
+      "<b style='color:" + (winner === 0 ? "#5ad07f" : "#5aa9ff") + "'>P" + winner + " wins" +
+      (winDeal ? " (deal " + winDeal + ")" : "") + (skunk ? " — skunk! 🦨" : "") + "</b></div>";
+
+    H += "<h4>Points by source</h4><table class='gst'><tr><th>source</th><th class='num'>P0</th><th class='num'>P1</th></tr>";
+    H += r3("Pegging", t.src[0].peg, t.src[1].peg) + r3("Hand (show)", t.src[0].hand, t.src[1].hand) +
+         r3("Crib", t.src[0].crib, t.src[1].crib) + r3("His heels", t.src[0].heels, t.src[1].heels);
+    H += "<tr><td><b>Total</b></td><td class='num'><b>" + t.final[0] + "</b></td><td class='num'><b>" + t.final[1] + "</b></td></tr></table>";
+
+    const lk = p => { const v = t.actShow[p] - t.expShow[p]; return (v >= 0 ? "+" : "") + v.toFixed(1); };
+    H += "<h4>Luck on the cut (show points vs expected)</h4><table class='gst'><tr><th></th><th class='num'>P0</th><th class='num'>P1</th></tr>";
+    H += r3("Actual show", t.actShow[0], t.actShow[1]) +
+         r3("Expected show", t.expShow[0].toFixed(1), t.expShow[1].toFixed(1)) + r3("Luck", lk(0), lk(1)) + "</table>";
+
+    const lost = p => t.discLoss[p] + t.pegLoss[p], could = p => t.final[p] + lost(p), eff = p => could(p) > 0 ? 100 * t.final[p] / could(p) : 100;
+    H += "<h4>Decision efficiency (expected points left on the table)</h4><table class='gst'><tr><th></th><th class='num'>P0</th><th class='num'>P1</th></tr>";
+    H += r3("Lost to discards", t.discLoss[0].toFixed(2), t.discLoss[1].toFixed(2)) +
+         r3("Lost to pegging", t.pegLoss[0].toFixed(2), t.pegLoss[1].toFixed(2)) +
+         r3("Total lost", lost(0).toFixed(2), lost(1).toFixed(2)) +
+         r3("Could have scored", could(0).toFixed(0), could(1).toFixed(0)) +
+         r3("Efficiency", eff(0).toFixed(0) + "%", eff(1).toFixed(0) + "%") + "</table>";
+
+    H += "<h4>At a glance</h4><div class='muted'>" + t.nDeals + " deals · " + t.heelsCount + " his-heels · " +
+         "avg " + ((t.final[0] + t.final[1]) / t.nDeals).toFixed(1) + " combined points per deal</div>";
+
+    const hi = (b, label) => (b && b.pts >= 0) ? "<div class='gshi'>" + label + ": <b>" + b.pts + " pts</b> — P" + b.who +
+      " (deal " + b.deal + ") · " + J.chips(b.cards) + J.chip(b.cut) + "</div>" : "";
+    H += "<h4>Highlights</h4>" + hi(t.bestHand, "Best hand") + hi(t.bestCrib, "Best crib");
+
+    H += "<div class='muted' style='margin-top:12px'>P0 is the game's “you”; P1 the opponent. Points lost are graded by exact discard EV and perfect-information pegging minimax.</div>";
+    $("gsOut").innerHTML = H;
+  }
+
+  $("gsCsv").onchange = e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => report(String(r.result)); r.readAsText(f);
+  };
+})();
+</script>
+```
+
+:::

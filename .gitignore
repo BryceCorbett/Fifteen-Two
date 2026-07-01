@@ -1,0 +1,23 @@
+# Python bytecode caches
+__pycache__/
+*.pyc
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.mypy_cache/
+
+# macOS / editor junk
+.DS_Store
+.Rhistory
+
+# Intermediate accumulation file from chunked lead runs
+analysis/lead_raw.jsonl
+
+# Regenerated outputs (rebuild with `make dashboard` / plots.R)
+cribbage_dashboard.html
+analysis/*.png
+
+# GitHub Pages build dir
+_site/

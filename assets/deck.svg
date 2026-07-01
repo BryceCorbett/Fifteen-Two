@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60" role="img" aria-label="deck of cards">
+  <!-- fanned stack of white cards -->
+  <g stroke="#1a2233" stroke-width="2" stroke-linejoin="round">
+    <rect x="7"  y="16" width="28" height="38" rx="4" fill="#ffffff" transform="rotate(-14 21 35)"/>
+    <rect x="13" y="13" width="28" height="38" rx="4" fill="#ffffff" transform="rotate(-4 27 32)"/>
+    <rect x="18" y="11" width="28" height="38" rx="4" fill="#ffffff" transform="rotate(7 32 30)"/>
+  </g>
+  <!-- top card face: red heart + corner index -->
+  <g transform="rotate(7 32 30)">
+    <text x="21" y="22" font-family="Georgia, 'Times New Roman', serif" font-size="9" font-weight="700" fill="#c62828">A</text>
+    <path d="M32 41 C 22 33, 25 22, 32 28 C 39 22, 42 33, 32 41 Z" fill="#c62828" stroke="#a01d1d" stroke-width="0.6"/>
+  </g>
+</svg>

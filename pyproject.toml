@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fifteen-two"
+version = "0.1.0"
+description = "Fifteen-Two: a cribbage engine, strategy dashboard, and playable game."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []          # the package itself is pure standard library
+
+[project.optional-dependencies]
+dev = ["pytest", "hypothesis", "ruff"]
+
+# Console entry points: after `pip install -e .` these run the CLIs directly,
+# e.g. `cribbage-advise --hand ...` instead of `python advise_discard.py ...`.
+[project.scripts]
+cribbage-advise = "advise_discard:main"
+cribbage-review = "analyze_game:main"
+cribbage-lead = "analyze_lead:main"
+cribbage-simulate = "simulate:main"
+cribbage-tournament = "tournament:main"
+
+[tool.setuptools]
+packages = ["cribbage"]
+# the CLIs live as top-level modules at the project root
+py-modules = ["advise_discard", "analyze_game", "analyze_lead", "simulate", "tournament"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]   # pycodestyle, pyflakes, import sorting
+ignore = ["E501", "E702"]  # allow long lines and intentional `a; b` accumulator lines
+
+[tool.ruff.lint.per-file-ignores]
+# the scripts/tests add the project root to sys.path before importing cribbage
+"tests/*" = ["E402"]
+"analysis/*" = ["E402"]
+"*.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.9"
+ignore_missing_imports = true
+# type hints are present but not strictly enforced; relax for the analysis scripts
+check_untyped_defs = false

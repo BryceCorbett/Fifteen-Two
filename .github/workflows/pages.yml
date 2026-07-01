@@ -1,0 +1,66 @@
+name: Pages
+
+# Renders the Quarto dashboard and publishes the playable game + dashboard to
+# GitHub Pages. Enable once: Settings -> Pages -> Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Render dashboard (pure HTML/JS, no Python at render time)
+        run: quarto render cribbage_dashboard.qmd
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp cribbage_game.html _site/
+          cp cribbage_dashboard.html _site/
+          cat > _site/index.html <<'HTML'
+          <!doctype html><meta charset="utf-8">
+          <title>Cribbage</title>
+          <style>
+            body{font:16px/1.6 system-ui,sans-serif;max-width:640px;margin:60px auto;padding:0 16px;
+                 background:#0f1420;color:#e8edf5}
+            a{display:block;margin:14px 0;padding:16px 18px;border:1px solid #2a3447;border-radius:12px;
+              background:#19202e;color:#e8edf5;text-decoration:none}
+            a:hover{border-color:#2c7fb8}
+            h1{font-size:24px} small{color:#9aa7bd}
+          </style>
+          <h1>Cribbage</h1>
+          <a href="cribbage_game.html"><b>▶ Play the game</b><br><small>You vs the AI (Easy or Hard), with end-of-game stats and CSV export.</small></a>
+          <a href="cribbage_dashboard.html"><b>📊 Analysis dashboard</b><br><small>Leads, crib throws, discard advisor, and a decision-by-decision game review.</small></a>
+          HTML
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
