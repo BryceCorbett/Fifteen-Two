@@ -1,4 +1,4 @@
-"""Shared pegging ("the play") engine — the single home for the tricky
+"""Shared pegging ("the play") engine: the single home for the tricky
 go / last-card / 31 logic, used by both the game engine and the lead analyzer."""
 
 from __future__ import annotations

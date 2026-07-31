@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cribbage — play vs the AI</title>
+<title>Cribbage: play vs the computer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MCA2MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImRlY2sgb2YgY2FyZHMiPgogIDwhLS0gZmFubmVkIHN0YWNrIG9mIHdoaXRlIGNhcmRzIC0tPgogIDxnIHN0cm9rZT0iIzFhMjIzMyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxyZWN0IHg9IjciICB5PSIxNiIgd2lkdGg9IjI4IiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoLTE0IDIxIDM1KSIvPgogICAgPHJlY3QgeD0iMTMiIHk9IjEzIiB3aWR0aD0iMjgiIGhlaWdodD0iMzgiIHJ4PSI0IiBmaWxsPSIjZmZmZmZmIiB0cmFuc2Zvcm09InJvdGF0ZSgtNCAyNyAzMikiLz4KICAgIDxyZWN0IHg9IjE4IiB5PSIxMSIgd2lkdGg9IjI4IiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoNyAzMiAzMCkiLz4KICA8L2c+CiAgPCEtLSB0b3AgY2FyZCBmYWNlOiByZWQgaGVhcnQgKyBjb3JuZXIgaW5kZXggLS0+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoNyAzMiAzMCkiPgogICAgPHRleHQgeD0iMjEiIHk9IjIyIiBmb250LWZhbWlseT0iR2VvcmdpYSwgJ1RpbWVzIE5ldyBSb21hbicsIHNlcmlmIiBmb250LXNpemU9IjkiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNjNjI4MjgiPkE8L3RleHQ+CiAgICA8cGF0aCBkPSJNMzIgNDEgQyAyMiAzMywgMjUgMjIsIDMyIDI4IEMgMzkgMjIsIDQyIDMzLCAzMiA0MSBaIiBmaWxsPSIjYzYyODI4IiBzdHJva2U9IiNhMDFkMWQiIHN0cm9rZS13aWR0aD0iMC42Ii8+CiAgPC9nPgo8L3N2Zz4K">
 <style>
   :root { --bg:#0f1420; --panel:#19202e; --ink:#e8edf5; --muted:#9aa7bd; --line:#2a3447;
@@ -14,6 +14,9 @@
   .wrap { max-width:940px; margin:0 auto; padding:18px 16px 60px; }
   h1 { font-size:22px; margin:0 0 2px; }
   .sub { color:var(--muted); font-size:13px; margin:0 0 14px; }
+  .topbar { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbtns { display:flex; align-items:center; gap:8px; }
+  #recordPill { font-size:13px; padding:6px 12px; }
 
   .scores { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:10px 0; }
   .score { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 14px; min-width:120px; }
@@ -41,9 +44,9 @@
   .card .pip { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:26px; }
   .card.back { background:repeating-linear-gradient(45deg,#22304a,#22304a 7px,#2d3e5e 7px,#2d3e5e 14px);
                border-color:#3a4d73; }
-  .card.play { cursor:pointer; transition:transform .08s; }
-  .card.play:hover { transform:translateY(-5px); border-color:var(--accent); }
-  .card.sel { outline:3px solid var(--good); transform:translateY(-8px); }
+  .card.play { cursor:pointer; transition:transform .12s ease; }
+  .card.play:not(.sel):hover { transform:translateY(-5px); border-color:var(--accent); }
+  .card.sel, .card.play.sel:hover { outline:3px solid var(--good); transform:translateY(-12px); }
   .card.hint { box-shadow:0 0 0 3px var(--good), 0 1px 2px rgba(0,0,0,.4); }
   .card.sm { width:52px; height:70px; }
   .card.sm .pip { font-size:25px; }
@@ -84,25 +87,40 @@
   .vtable td.cyou { color:var(--good); } .vtable td.cai { color:#7fb2e6; }
   .vsec { margin:16px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
   .vhi { background:#202a3b; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:6px 0; font-size:13.5px; }
+  .histbox { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  .histbox .hrow { display:flex; justify-content:space-between; gap:10px; font-size:12.5px; color:var(--muted); padding:2px 0; }
+  .histbox .win { color:var(--good); } .histbox .loss { color:var(--bad); }
+  .histbox a { color:var(--muted); font-size:12px; }
+  .histbox .hrow a.exp1 { color:var(--accent); }
+  .histbox .histacts { display:flex; align-items:center; gap:12px; margin-top:12px; flex-wrap:wrap; }
+  .histbox .histacts button { padding:7px 12px; font-size:13px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Cribbage — you vs the AI</h1>
-  <p class="sub">First to 121. Turn on hints for help.</p>
+  <div class="topbar">
+    <div>
+      <h1>Cribbage: you vs the computer</h1>
+      <p class="sub">First to 121. Turn on hints for help.</p>
+    </div>
+    <div class="topbtns">
+      <span class="pill" id="recordPill">Record:&nbsp;<b>0–0</b></span>
+      <button id="rulesBtn" class="ghost">How to play</button>
+    </div>
+  </div>
 
   <div class="scores">
     <div class="score" id="scoreYou"><div>You</div><div class="n" id="youN">0</div></div>
-    <div class="score" id="scoreAi"><div>AI</div><div class="n" id="aiN">0</div></div>
+    <div class="score" id="scoreAi"><div>Computer</div><div class="n" id="aiN">0</div></div>
     <div class="pegboard">
       <div class="tlabel">You</div><div class="track you"><span id="trYou"></span></div>
-      <div class="tlabel">AI</div><div class="track ai"><span id="trAi"></span></div>
+      <div class="tlabel">Computer</div><div class="track ai"><span id="trAi"></span></div>
     </div>
     <div class="pill" style="display:flex;align-items:center">Dealer:&nbsp;<b id="dealerName">—</b></div>
   </div>
 
   <div class="area">
-    <h2>AI hand</h2>
+    <h2>Computer hand</h2>
     <div class="cards" id="aiCards"></div>
   </div>
 
@@ -142,7 +160,7 @@
 <!-- Start screen: How-to-play + Start (coin flip) -->
 <div class="overlay" id="startOverlay">
   <div class="modal">
-    <h2>Cribbage — you vs the AI</h2>
+    <h2>Cribbage: you vs the computer</h2>
     <div class="tabbar">
       <button class="tab active" id="tabStartBtn" data-tab="start">Start game</button>
       <button class="tab" id="tabHowBtn" data-tab="howto">How to play</button>
@@ -151,12 +169,14 @@
       <p style="color:var(--muted);font-size:13.5px">First to <b>121</b> wins.
       A coin flip decides who deals first (the non-dealer leads the pegging).</p>
       <div style="margin:10px 0">
-        <div class="tlabel" style="margin-bottom:4px">AI difficulty</div>
-        <label class="chk" style="display:inline-flex;margin-right:16px"><input type="radio" name="diff" value="hard" checked> Hard — plans ahead (sampled minimax)</label>
-        <label class="chk" style="display:inline-flex"><input type="radio" name="diff" value="easy"> Easy — greedy</label>
+        <div class="tlabel" style="margin-bottom:4px">Computer difficulty</div>
+        <label class="chk" style="display:inline-flex;margin-right:16px"><input type="radio" name="diff" value="hard" checked> Hard: plans ahead (sampled minimax)</label>
+        <label class="chk" style="display:inline-flex"><input type="radio" name="diff" value="easy"> Easy: greedy</label>
       </div>
       <div class="coin" id="coinResult"></div>
       <button id="startBtn">Flip coin &amp; start</button>
+      <button id="resumeBtn" style="display:none;margin-left:8px">Resume game</button>
+      <div class="histbox" id="histBox"></div>
     </div>
     <div class="tabpane howto" id="paneHowto" style="display:none">
       <h3>Setup &amp; object</h3>
@@ -174,7 +194,7 @@
       </ul>
       Can't play without busting 31? You say "go."
       <h3>The show</h3>
-      Hands are counted non-dealer first, then dealer, then the crib — each with
+      Hands are counted non-dealer first, then dealer, then the crib, each with
       the starter: <b>fifteens</b> (2 each), <b>pairs</b> (2), <b>runs</b>,
       <b>flush</b> (4, or 5 if the starter matches), and <b>nobs</b> (the Jack of
       the starter's suit, 1).
@@ -192,14 +212,24 @@
     <h2 id="vTitle">Game over</h2>
     <div id="vBody"></div>
     <div class="row">
-      <button id="vCsv" class="ghost">Export moves (CSV)</button>
+      <button id="vMistakes">See my stats</button>
       <button id="vAgain">New game</button>
+      <button id="vCsv" class="ghost">Export moves (CSV)</button>
     </div>
   </div>
 </div>
 
+<!-- In-game rules: the how-to content, reachable any time from the top bar -->
+<div class="overlay" id="rulesOverlay">
+  <div class="modal">
+    <h2>How to play</h2>
+    <div class="howto" id="rulesBody"></div>
+    <div class="row"><button id="rulesClose">Close</button></div>
+  </div>
+</div>
+
 <script>
-// Engine — same scoring/pegging/greedy logic as the package + dashboard.
+// Engine: same scoring/pegging/greedy logic as the package + dashboard.
 const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 const SUITS = ["S","H","D","C"];
 const SUIT_SYM = { S:"♠", H:"♥", D:"♦", C:"♣" };
@@ -208,7 +238,7 @@ const RANK_NAME = ["Ace","2","3","4","5","6","7","8","9","10","Jack","Queen","Ki
 const RED = new Set(["H","D"]);
 const val = r => Math.min(r, 10);
 const cname = c => RANKS[c.rank - 1] + c.suit;
-// Full spoken name, e.g. "3 of Diamonds" — used in all chat/log/hint text.
+// Full spoken name, e.g. "3 of Diamonds", used in all chat/log/hint text.
 const fname = c => RANK_NAME[c.rank - 1] + " of " + SUIT_NAME[c.suit];
 
 // Exact expected crib value by rank pair (from analysis/crib_safety.csv).
@@ -313,7 +343,7 @@ function bestDiscard(hand, isDealer) {
   return best;
 }
 
-// Headless AI-vs-AI self-play, used by the Node smoke test to validate the rules.
+// Headless computer-vs-computer self-play, used by the Node smoke test to validate the rules.
 function simulateGame(seed) {
   let a = (seed >>> 0) || 1;
   const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -420,9 +450,9 @@ function sampleK(arr, k, rng) {
   return a.slice(0, k);
 }
 
-// Stronger AI: imperfect-information expectimax — average the exact minimax
+// Stronger computer: imperfect-information expectimax that averages the exact minimax
 // value over opponent hands sampled from the unseen cards, pick the best net.
-// seenCards = the AI's 6 dealt + cut + whole pile; oppRemCount = opp's card count.
+// seenCards = the computer's 6 dealt + cut + whole pile; oppRemCount = opp's card count.
 function smartPlay(remSelf, me, pile, count, last, seenCards, oppRemCount, samples, rng) {
   const legal = remSelf.filter(c => count + val(c.rank) <= 31);
   if (legal.length <= 1) return legal[0] || null;
@@ -447,7 +477,7 @@ function smartPlay(remSelf, me, pile, count, last, seenCards, oppRemCount, sampl
       if (nc === 31) netP0P1 = immP0P1 + pegMinimax(n0, n1, 1 - me, [], 0, null, memo);
       else if (!n0.length && !n1.length) netP0P1 = immP0P1 + (me === 0 ? 1 : -1);
       else netP0P1 = immP0P1 + pegMinimax(n0, n1, 1 - me, pile.concat([c]), nc, me, memo);
-      tot += sign * netP0P1;                                  // value from the AI's perspective
+      tot += sign * netP0P1;                                  // value from the computer's perspective
     }
     const avg = tot / oppHands.length;
     if (avg > bestVal + 1e-9) { bestVal = avg; best = c; }
@@ -481,7 +511,7 @@ if (typeof document !== "undefined") {
     d.textContent = m; $("log").appendChild(d); $("log").scrollTop = 1e9; };
   let S = null;
   let hintTimer = null;
-  let pendingHard = true;   // AI difficulty chosen on the start screen
+  let pendingHard = true;   // computer difficulty chosen on the start screen
 
   function blankStats() {
     return {
@@ -496,6 +526,96 @@ if (typeof document !== "undefined") {
     S.moves.push([event, S.dealNo, player === null ? "" : player, detail, S.score[0], S.score[1]]);
   }
   const overlay = (id, show) => $(id).classList.toggle("show", show);
+
+  const HKEY = "fifteenTwo.record.v1";
+  function loadRecord() {
+    try { return JSON.parse(localStorage.getItem(HKEY)) || { wins: 0, losses: 0, games: [] }; }
+    catch (e) { return { wins: 0, losses: 0, games: [] }; }
+  }
+  function saveRecord(r) { try { localStorage.setItem(HKEY, JSON.stringify(r)); } catch (e) {} }
+
+  const SKEY = "fifteenTwo.current.v1";
+  function saveState() {
+    try {
+      if (S && S.phase && S.phase !== "over") localStorage.setItem(SKEY, JSON.stringify(S));
+      else localStorage.removeItem(SKEY);
+    } catch (e) {}
+  }
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(SKEY)); } catch (e) { return null; }
+  }
+  function recordGame(youWin, ys, as, skunk, hard, moves) {
+    const r = loadRecord();
+    if (youWin) r.wins++; else r.losses++;
+    r.games.unshift({ w: youWin, ys, as, skunk, hard, t: Date.now(), moves: moves || [] });
+    r.games = r.games.slice(0, 25);
+    saveRecord(r);
+    return r;
+  }
+  function downloadBlob(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain" }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+  }
+  function movesToCsv(moves) {
+    return (moves || []).map(row => row.map(x => {
+      const s = String(x);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(",")).join("\n");
+  }
+  function fileStamp(t) {
+    const d = t ? new Date(t) : new Date();
+    const p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function exportOneGame(idx) {
+    const g = loadRecord().games[idx];
+    if (!g || !g.moves || !g.moves.length) return;
+    downloadBlob("fifteen-two-game-" + fileStamp(g.t) + ".csv", movesToCsv(g.moves), "text/csv");
+  }
+  function exportAllGames() {
+    const r = loadRecord();
+    const bundle = { app: "fifteen-two", kind: "match-history", version: 1,
+                     exported: new Date().toISOString(), wins: r.wins, losses: r.losses, games: r.games };
+    downloadBlob("fifteen-two-history-" + fileStamp() + ".json", JSON.stringify(bundle), "application/json");
+  }
+  function openInsights() { window.open("cribbage_dashboard.html#career-stats", "_blank"); }
+  function renderRecordPill() {
+    const r = loadRecord();
+    $("recordPill").innerHTML = "Record:&nbsp;<b>" + r.wins + "–" + r.losses + "</b>";
+  }
+  function renderHistory() {
+    const r = loadRecord(), box = $("histBox");
+    if (!box) return;
+    if (!r.games.length) {
+      box.innerHTML = "<div class='tlabel'>No games yet. Your match history will show here.</div>";
+      return;
+    }
+    let h = "<div class='tlabel' style='font-size:13px;margin-bottom:6px'>Match history: "
+          + "<b style='color:var(--ink)'>" + r.wins + "–" + r.losses + "</b> "
+          + "(" + (r.wins + r.losses) + " games)</div>";
+    r.games.slice(0, 8).forEach((g, i) => {
+      const res = g.w ? "<span class='win'>Win</span>" : "<span class='loss'>Loss</span>";
+      const when = new Date(g.t).toLocaleDateString();
+      const exp = (g.moves && g.moves.length) ? " · <a href='#' class='exp1' data-idx='" + i + "'>export</a>" : "";
+      h += "<div class='hrow'><span>" + res + " &nbsp;" + g.ys + "–" + g.as
+         + (g.skunk ? " 🦨" : "") + " &nbsp;· " + (g.hard ? "Hard" : "Easy") + exp
+         + "</span><span>" + when + "</span></div>";
+    });
+    h += "<div class='histacts'>"
+       + "<button id='seeMistakes'>See my stats</button>"
+       + "<button id='expAll' class='ghost'>Export all to dashboard</button>"
+       + "<a href='#' id='clearHist'>Clear history</a></div>";
+    box.innerHTML = h;
+    const clr = $("clearHist");
+    if (clr) clr.onclick = (e) => { e.preventDefault(); saveRecord({ wins: 0, losses: 0, games: [] }); renderHistory(); renderRecordPill(); };
+    const ea = $("expAll");
+    if (ea) ea.onclick = exportAllGames;
+    const sm = $("seeMistakes");
+    if (sm) sm.onclick = openInsights;
+    box.querySelectorAll(".exp1").forEach(a => a.onclick = (e) => { e.preventDefault(); exportOneGame(+a.dataset.idx); });
+  }
 
   function cardEl(c, opts = {}) {
     const e = document.createElement("div");
@@ -512,7 +632,7 @@ if (typeof document !== "undefined") {
   function newGame(dealer) {
     if (dealer === undefined) dealer = Math.floor(Math.random() * 2);
     S = { score: [0, 0], dealer: dealer, phase: "idle", hard: pendingHard,
-          stats: blankStats(), dealNo: 0, moves: [] };
+          stats: blankStats(), dealNo: 0, moves: [], recorded: false };
     S.moves.push(["event", "deal", "player", "detail", "you_score", "ai_score"]);  // CSV header
     overlay("victoryOverlay", false);
     $("log").innerHTML = ""; log("New game. First to 121.");
@@ -526,9 +646,9 @@ if (typeof document !== "undefined") {
     S.pile = []; S.count = 0; S.last = null;  // clear the table immediately on a new deal
     S.rem = null;
     S.phase = "discard"; S.pone = 1 - S.dealer;
-    S.dealNo++; move("deal", S.dealer, (S.dealer === 0 ? "you" : "AI") + " deal");
-    log(`New deal. ${S.dealer === 0 ? "You deal" : "AI deals"} (crib is ${S.dealer === 0 ? "yours" : "theirs"}).`);
-    setStatus(`Discard 2 cards to ${S.dealer === 0 ? "your" : "the AI's"} crib — click two, then Throw.`);
+    S.dealNo++; move("deal", S.dealer, (S.dealer === 0 ? "you" : "Computer") + " deal");
+    log(`New deal. ${S.dealer === 0 ? "You deal" : "Computer deals"} (crib is ${S.dealer === 0 ? "yours" : "theirs"}).`);
+    setStatus(`Discard 2 cards to ${S.dealer === 0 ? "your" : "the computer's"} crib: click two, then Throw.`);
     $("actBtn").textContent = "Throw"; $("actBtn").disabled = true;
     clearHint();
     render(); scheduleAutoHint();
@@ -552,7 +672,7 @@ if (typeof document !== "undefined") {
     move("cut", null, cname(S.cut));
     if (S.cut.rank === 11) {
       S.score[S.dealer] += 2; S.stats.src[S.dealer].heels += 2;
-      log(`His heels: ${S.dealer === 0 ? "you" : "AI"} +2 (Jack cut).`); move("heels", S.dealer, "+2");
+      log(`His heels: ${S.dealer === 0 ? "you" : "Computer"} +2 (Jack cut).`); move("heels", S.dealer, "+2");
     }
     log(`Cut: ${fname(S.cut)}.`);
     S.rem = [S.kept[0].slice(), S.kept[1].slice()];
@@ -569,13 +689,13 @@ if (typeof document !== "undefined") {
     S.pile.push(card); S.count += val(card.rank); S.last = player;
     const pts = pegPoints(S.pile, S.count);
     if (pts) { S.score[player] += pts; S.stats.src[player].peg += pts; }
-    log(`${player === 0 ? "You" : "AI"} play ${fname(card)} → ${S.count}${pts ? ` (+${pts})` : ""}.`, player === 0 ? "you" : "ai");
+    log(`${player === 0 ? "You" : "Computer"} play ${fname(card)} → ${S.count}${pts ? ` (+${pts})` : ""}.`, player === 0 ? "you" : "ai");
     move("play", player, cname(card) + "→" + S.count + (pts ? " +" + pts : ""));
     render();
     if (gameOver()) return;
     if (S.count === 31) { S.pile = []; S.count = 0; S.last = null; S.turn = 1 - player; render(); }
     else if (!(S.rem[0].length || S.rem[1].length)) {
-      S.score[player] += 1; S.stats.src[player].peg += 1; log(`${player === 0 ? "You" : "AI"} +1 for last card.`);
+      S.score[player] += 1; S.stats.src[player].peg += 1; log(`${player === 0 ? "You" : "Computer"} +1 for last card.`);
       if (gameOver()) return; endPegging();
     } else S.turn = 1 - player;
   }
@@ -584,7 +704,7 @@ if (typeof document !== "undefined") {
     const opp = 1 - who;
     const oppLegal = S.rem[opp].filter(c => S.count + val(c.rank) <= 31);
     if (!oppLegal.length) {  // neither can play -> go point + reset
-      if (S.last !== null && S.count !== 31) { S.score[S.last] += 1; S.stats.src[S.last].peg += 1; log(`${S.last === 0 ? "You" : "AI"} +1 (go).`); move("go", S.last, "+1"); if (gameOver()) return; }
+      if (S.last !== null && S.count !== 31) { S.score[S.last] += 1; S.stats.src[S.last].peg += 1; log(`${S.last === 0 ? "You" : "Computer"} +1 (go).`); move("go", S.last, "+1"); if (gameOver()) return; }
       S.turn = S.last !== null ? 1 - S.last : opp;
       S.pile = []; S.count = 0; S.last = null;
     } else S.turn = opp;
@@ -592,15 +712,15 @@ if (typeof document !== "undefined") {
     setTimeout(pegStep, 500);
   }
 
-  // One step of the pegging loop. AI moves are spaced out so you can watch them.
+  // One step of the pegging loop. computer moves are spaced out so you can watch them.
   function pegStep() {
     if (!S || S.phase !== "peg") return;
     if (!(S.rem[0].length || S.rem[1].length)) { endPegging(); return; }
     const turn = S.turn;
     const legal = S.rem[turn].filter(c => S.count + val(c.rank) <= 31);
     if (turn === 0) {
-      if (legal.length) { setStatus("Your turn — click a card to play."); render(); scheduleAutoHint(); return; }
-      log("You can't play — go.", "you"); afterGo(0);
+      if (legal.length) { setStatus("Your turn: click a card to play."); render(); scheduleAutoHint(); return; }
+      log("You can't play, so it's a go.", "you"); afterGo(0);
     } else {
       if (legal.length) {
         let card;
@@ -610,14 +730,14 @@ if (typeof document !== "undefined") {
         } else card = choosePlay(S.rem[1], S.pile, S.count);
         doPlay(1, card);
         if (S.phase === "peg") setTimeout(pegStep, 650);
-      } else { log("AI: go.", "ai"); afterGo(1); }
+      } else { log("Computer: go.", "ai"); afterGo(1); }
     }
   }
 
   function humanPlay(card) {
     if (S.phase !== "peg" || S.turn !== 0) return;
     if (S.count + val(card.rank) > 31) return;
-    clearHint();  // hide the hint the moment you act; it returns after the AI replies
+    clearHint();  // hide the hint the moment you act; it returns after the computer replies
     doPlay(0, card);
     if (S.phase === "peg") setTimeout(pegStep, 500);
   }
@@ -632,7 +752,7 @@ if (typeof document !== "undefined") {
     const dp = scoreHand(S.kept[dealer], S.cut, false);
     const cp = scoreHand(S.crib, S.cut, true);
     S.show = { pone, dealer, pp, dp, cp };
-    log(`Count — ${pone === 0 ? "you" : "AI"} ${pp}, ${dealer === 0 ? "you" : "AI"} ${dp}, crib ${cp}.`);
+    log(`Count: ${pone === 0 ? "you" : "Computer"} ${pp}, ${dealer === 0 ? "you" : "Computer"} ${dp}, crib ${cp}.`);
     // luck baselines: expected show value of each hand + the crib over all cuts
     S.stats.expHand[pone] += expectedShow(S.kept[pone], false);
     S.stats.expHand[dealer] += expectedShow(S.kept[dealer], false);
@@ -651,7 +771,7 @@ if (typeof document !== "undefined") {
     S.score[dealer] += dp; S.stats.src[dealer].hand += dp; if (gameOver()) return;
     S.score[dealer] += cp; S.stats.src[dealer].crib += cp; if (gameOver()) return;
     S.dealer = 1 - S.dealer; S.phase = "between";
-    setStatus("Counting — review the hands and crib, then New deal.");
+    setStatus("Counting: review the hands and crib, then New deal.");
     $("actBtn").textContent = "New deal"; $("actBtn").disabled = false;
     render();
   }
@@ -659,12 +779,18 @@ if (typeof document !== "undefined") {
   function gameOver() {
     render();
     if (S.score[0] >= 121 || S.score[1] >= 121) {
-      const win = S.score[0] >= 121 ? "You win! 🎉" : "AI wins.";
+      const win = S.score[0] >= 121 ? "You win! 🎉" : "Computer wins.";
       const skunk = Math.min(S.score[0], S.score[1]) < 91 ? " (skunk!)" : "";
       S.phase = "over"; setStatus(win + skunk); log(win + skunk);
       move("game_over", S.score[0] >= 121 ? 0 : 1, win + skunk);
       $("actBtn").textContent = "New game"; $("actBtn").disabled = false;
+      if (!S.recorded) {
+        S.recorded = true;
+        recordGame(S.score[0] >= 121, S.score[0], S.score[1], Math.min(S.score[0], S.score[1]) < 91, S.hard, S.moves);
+        renderRecordPill();
+      }
       showVictory();
+      saveState();
       return true;
     }
     return false;
@@ -678,7 +804,7 @@ if (typeof document !== "undefined") {
     $("trAi").style.width = Math.min(100, S.score[1] / 121 * 100) + "%";
     $("scoreYou").classList.toggle("deal", S.dealer === 0);
     $("scoreAi").classList.toggle("deal", S.dealer === 1);
-    $("dealerName").textContent = S.dealer === 0 ? "You" : "AI";
+    $("dealerName").textContent = S.dealer === 0 ? "You" : "Computer";
     $("count").textContent = S.count || 0;
 
     $("cutWrap").innerHTML = "";
@@ -705,9 +831,10 @@ if (typeof document !== "undefined") {
     });
 
     renderCount();
+    saveState();
   }
 
-  // The show: hands + crib laid out face-up with their totals, kept on screen
+  // The show: hands and crib laid out face-up with their totals, kept on screen
   // until the next deal so you can verify the counting.
   function renderCount() {
     const ca = $("countArea");
@@ -727,9 +854,9 @@ if (typeof document !== "undefined") {
       r.appendChild(cutC);
       wrap.appendChild(lab); wrap.appendChild(r); $("countBody").appendChild(wrap);
     };
-    row(`${pone === 0 ? "Your" : "AI"} hand (pone)`, S.kept[pone], pp);
-    row(`${dealer === 0 ? "Your" : "AI"} hand (dealer)`, S.kept[dealer], dp);
-    row(`Crib (${dealer === 0 ? "yours" : "AI's"})`, S.crib, cp);
+    row(`${pone === 0 ? "Your" : "Computer"} hand (pone)`, S.kept[pone], pp);
+    row(`${dealer === 0 ? "Your" : "Computer"} hand (dealer)`, S.kept[dealer], dp);
+    row(`Crib (${dealer === 0 ? "yours" : "Computer's"})`, S.crib, cp);
     if (S.phase === "over") {
       const btn = document.createElement("button");
       btn.textContent = "New game";
@@ -744,7 +871,9 @@ if (typeof document !== "undefined") {
     if (k >= 0) S.sel.splice(k, 1);
     else if (S.sel.length < 2) S.sel.push(i);
     $("actBtn").disabled = S.sel.length !== 2;
-    render();
+    Array.from($("youCards").children).forEach((el, idx) =>
+      el.classList.toggle("sel", S.sel.includes(idx)));
+    saveState();
   }
 
   function hintText() {
@@ -754,14 +883,14 @@ if (typeof document !== "undefined") {
       return "Suggested throw: " + d.throw.map(fname).join(" and ");
     }
     if (S.phase === "peg" && S.turn === 0) {
-      // hints are always the strongest advice, regardless of AI difficulty
+      // hints are always the strongest advice, regardless of computer difficulty
       const seen = S.hands[0].concat([S.cut], S.pile);
       const c = smartPlay(S.rem[0], 0, S.pile, S.count, S.last, seen, S.rem[1].length, 40);
-      return c ? "Suggested play: " + fname(c) : "No legal play — you'll say go.";
+      return c ? "Suggested play: " + fname(c) : "No legal play, so you'll say go.";
     }
     return "";
   }
-  // Auto-hint shows only once it's settled on your turn (after the AI has
+  // Auto-hint shows only once it's settled on your turn (after the computer has
   // played), with a short delay so it doesn't flicker as the pile changes.
   function scheduleAutoHint(delay = 120) {
     if (hintTimer) clearTimeout(hintTimer);
@@ -782,10 +911,38 @@ if (typeof document !== "undefined") {
     $("paneStart").style.display = isStart ? "" : "none";
     $("paneHowto").style.display = isStart ? "none" : "";
   }
+  function hasResumableGame() {
+    const s = loadState();
+    return !!(s && s.phase && s.phase !== "over" && s.phase !== "idle");
+  }
   function showStart() {
     overlay("victoryOverlay", false);
     $("coinResult").textContent = ""; $("startBtn").disabled = false;
+    $("resumeBtn").style.display = hasResumableGame() ? "" : "none";
+    renderHistory(); renderRecordPill();
     setTab("start"); overlay("startOverlay", true);
+  }
+
+  function resumeSaved() {
+    const saved = loadState();
+    if (!saved || !saved.phase || saved.phase === "over" || saved.phase === "idle") return false;
+    S = saved;
+    overlay("startOverlay", false); overlay("victoryOverlay", false);
+    $("log").innerHTML = ""; log("Resumed your game in progress.");
+    render();
+    if (S.phase === "discard") {
+      $("actBtn").textContent = "Throw";
+      $("actBtn").disabled = (S.sel || []).length !== 2;
+      setStatus("Discard 2 cards to " + (S.dealer === 0 ? "your" : "the computer's") + " crib: click two, then Throw.");
+      scheduleAutoHint();
+    } else if (S.phase === "peg") {
+      $("actBtn").textContent = "Throw"; $("actBtn").disabled = true;
+      pegStep();
+    } else {
+      $("actBtn").textContent = "New deal"; $("actBtn").disabled = false;
+      setStatus("Counting: review the hands and crib, then New deal.");
+    }
+    return true;
   }
   function coinFlipStart() {
     $("startBtn").disabled = true;
@@ -794,8 +951,7 @@ if (typeof document !== "undefined") {
     const el = $("coinResult"); el.textContent = "🪙 Flipping the coin…";
     const dealer = Math.random() < 0.5 ? 0 : 1;
     setTimeout(() => {
-      el.textContent = "🪙 " + (dealer === 0 ? "You" : "AI") + " deal first — " +
-                       (dealer === 0 ? "the AI leads" : "you lead") + " the pegging.";
+      el.textContent = "🪙 " + (dealer === 0 ? "Your crib first" : "Computer's crib first");
       setTimeout(() => { overlay("startOverlay", false); newGame(dealer); }, 950);
     }, 700);
   }
@@ -803,13 +959,15 @@ if (typeof document !== "undefined") {
   function showVictory() {
     const st = S.stats, sc = S.score, youWin = sc[0] >= 121;
     const skunk = Math.min(sc[0], sc[1]) < 91;
-    $("vTitle").textContent = (youWin ? "You win! 🎉" : "AI wins.") + (skunk ? " (skunk! 🦨)" : "");
-    const lab = p => p === 0 ? "You" : "AI";
+    $("vTitle").textContent = (youWin ? "You win! 🎉" : "Computer wins.") + (skunk ? " (skunk! 🦨)" : "");
+    const lab = p => p === 0 ? "You" : "Computer";
     const r3 = (name, a, b) => "<tr><td>" + name + "</td><td class='cyou'>" + a + "</td><td class='cai'>" + b + "</td></tr>";
-    let h = "<div class='vhi'>Final score — <b class='cyou' style='color:var(--good)'>You " + sc[0] +
-            "</b> · <b style='color:#7fb2e6'>AI " + sc[1] + "</b></div>";
+    const rec = loadRecord();
+    let h = "<div class='vhi'>Final score: <b class='cyou' style='color:var(--good)'>You " + sc[0] +
+            "</b> · <b style='color:#7fb2e6'>Computer " + sc[1] + "</b>" +
+            " &nbsp;·&nbsp; your record: <b>" + rec.wins + "–" + rec.losses + "</b></div>";
 
-    h += "<div class='vsec'>Points by source</div><table class='vtable'><tr><th>source</th><th>You</th><th>AI</th></tr>";
+    h += "<div class='vsec'>Points by source</div><table class='vtable'><tr><th>source</th><th>You</th><th>Computer</th></tr>";
     h += r3("Pegging", st.src[0].peg, st.src[1].peg);
     h += r3("Hand (show)", st.src[0].hand, st.src[1].hand);
     h += r3("Crib", st.src[0].crib, st.src[1].crib);
@@ -818,20 +976,20 @@ if (typeof document !== "undefined") {
 
     const showAct = p => st.src[p].hand + st.src[p].crib, showExp = p => st.expHand[p] + st.expCrib[p];
     const luck = p => showAct(p) - showExp(p), sgn = x => (x >= 0 ? "+" : "") + x.toFixed(1);
-    h += "<div class='vsec'>Luck on the cut (show points vs expected)</div><table class='vtable'><tr><th></th><th>You</th><th>AI</th></tr>";
+    h += "<div class='vsec'>Luck on the cut (show points vs expected)</div><table class='vtable'><tr><th></th><th>You</th><th>Computer</th></tr>";
     h += r3("Actual show", showAct(0), showAct(1));
     h += r3("Expected show", showExp(0).toFixed(1), showExp(1).toFixed(1));
     h += r3("Luck", sgn(luck(0)), sgn(luck(1))) + "</table>";
 
     const lost = p => st.discLoss[p] + st.pegLoss[p], poss = p => sc[p] + lost(p);
     const eff = p => poss(p) > 0 ? 100 * sc[p] / poss(p) : 100;
-    h += "<div class='vsec'>Decision efficiency (points left on the table)</div><table class='vtable'><tr><th></th><th>You</th><th>AI</th></tr>";
+    h += "<div class='vsec'>Decision efficiency (points left on the table)</div><table class='vtable'><tr><th></th><th>You</th><th>Computer</th></tr>";
     h += r3("Lost to discards", st.discLoss[0].toFixed(1), st.discLoss[1].toFixed(1));
     h += r3("Lost to pegging", st.pegLoss[0].toFixed(1), st.pegLoss[1].toFixed(1));
     h += r3("Could have scored", poss(0).toFixed(0), poss(1).toFixed(0));
     h += r3("Efficiency", eff(0).toFixed(0) + "%", eff(1).toFixed(0) + "%") + "</table>";
     h += "<div class='tlabel' style='font-size:11.5px'>Efficiency = points ÷ (points + expected points lost to non-optimal discards & pegging). " +
-         "Both players are graded the same way; the AI discards near-optimally (so ~0 lost there) but pegs greedily, so it gives up pegging points too.</div>";
+         "Both players are graded the same way; the computer discards near-optimally (so ~0 lost there) but pegs greedily, so it gives up pegging points too.</div>";
 
     $("vBody").innerHTML = h;
 
@@ -842,7 +1000,7 @@ if (typeof document !== "undefined") {
     const cardRow = (label, b) => {
       const wrap = document.createElement("div"); wrap.className = "vhi";
       const head = document.createElement("div"); head.style.marginBottom = "8px";
-      head.innerHTML = label + ": <b>" + b.pts + " pts</b> — " + lab(b.who) + " (deal " + b.deal + ")";
+      head.innerHTML = label + ": <b>" + b.pts + " pts</b> · " + lab(b.who) + " (deal " + b.deal + ")";
       const row = document.createElement("div"); row.className = "cards"; row.style.minHeight = "0";
       b.cards.forEach(c => row.appendChild(cardEl(c, { sm: true })));
       const cutC = cardEl(b.cut, { sm: true }); cutC.style.opacity = ".6"; cutC.title = "Cut";
@@ -857,15 +1015,7 @@ if (typeof document !== "undefined") {
 
   function exportCSV() {
     if (!S || !S.moves) return;
-    const csv = S.moves.map(row => row.map(x => {
-      const s = String(x);
-      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    }).join(",")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "cribbage_game.csv";
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(a.href);
+    downloadBlob("fifteen-two-game-" + fileStamp() + ".csv", movesToCsv(S.moves), "text/csv");
   }
 
   $("actBtn").onclick = () => {
@@ -877,10 +1027,15 @@ if (typeof document !== "undefined") {
   $("autoHint").checked = false;   // always start with auto-hint off (ignore browser state restore)
   $("autoHint").onchange = () => { if ($("autoHint").checked) scheduleAutoHint(0); else clearHint(); };
   $("startBtn").onclick = coinFlipStart;
+  $("resumeBtn").onclick = () => resumeSaved();
   $("tabStartBtn").onclick = () => setTab("start");
   $("tabHowBtn").onclick = () => setTab("howto");
   $("vCsv").onclick = exportCSV;
   $("vAgain").onclick = showStart;
+  $("vMistakes").onclick = openInsights;
+  $("rulesBtn").onclick = () => { $("rulesBody").innerHTML = $("paneHowto").innerHTML; overlay("rulesOverlay", true); };
+  $("rulesClose").onclick = () => overlay("rulesOverlay", false);
+  renderRecordPill();
   showStart();
 })();
 }

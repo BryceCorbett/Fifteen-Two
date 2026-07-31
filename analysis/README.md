@@ -11,13 +11,13 @@ Two questions, when you are **not the dealer (pone)**:
 |------|------------|
 | `lead_pegging.py` | Simulates leads over many realistic deals → `lead_pegging.csv` |
 | `crib_safety.py` | Exhaustive expected crib value per discard pair → `crib_safety.csv` |
-| `js_tournament.js` | Headless smart-vs-greedy AI strength test (Node) |
+| `js_tournament.js` | Headless smart-vs-greedy computer strength test (Node) |
 | `plots.R` | Reproduces both graphs in R/ggplot2 (PNG output) |
 | `lead_pegging.csv`, `crib_safety.csv` | The data, for your own analysis |
 | `sample_game.json` | An example game for `analyze_game.py` |
 
 The interactive view of all of this is the **Quarto dashboard**
-(`../cribbage_dashboard.qmd`, rendered with `make dashboard`) — it has the
+(`../cribbage_dashboard.qmd`, rendered with `make dashboard`). It has the
 crib-safety heatmaps with a perspective toggle (opponent's crib = minimise vs
 your own = maximise), the lead chart, a discard advisor, and a game review.
 
@@ -46,7 +46,7 @@ Rscript analysis/plots.R
 
 - **Best leads: 3 and 4** (net ≈ −0.79). Low cards (A–4) can't be made into a
   fifteen by a single opposing card.
-- **Worst lead: 5** (net ≈ −2.33) — the opponent can answer with a T-K for 15.
+- **Worst lead: 5** (net ≈ −2.33): the opponent can answer with a T-K for 15.
 - **Safest throws to their crib: K+10, K+9, Q+9** (~3.4 pts). High, non touching,
   off suit cards.
 - **Most dangerous: a pair of fives**; 5+5 (≈9.0) is the single worst discard.

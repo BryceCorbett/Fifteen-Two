@@ -1,6 +1,6 @@
 # Cribbage project tasks. Run `make help` for the list.
 
-.PHONY: help install test lint data dashboard ai-strength clean
+.PHONY: help install test lint data dashboard computer-strength clean
 
 help:
 	@echo "make install     - editable install + dev tools (pip install -e .[dev])"
@@ -8,7 +8,7 @@ help:
 	@echo "make lint        - run ruff"
 	@echo "make data        - regenerate the crib table + lead CSV (slow)"
 	@echo "make dashboard   - render the Quarto dashboard to HTML"
-	@echo "make ai-strength - smart-vs-greedy AI tournament (needs Node)"
+	@echo "make computer-strength - smart-vs-greedy computer tournament (needs Node)"
 	@echo "make clean       - remove caches and regenerated outputs"
 
 install:
@@ -29,7 +29,7 @@ data:
 dashboard:
 	quarto render cribbage_dashboard.qmd
 
-ai-strength:
+computer-strength:
 	node analysis/js_tournament.js 300 30
 
 clean:

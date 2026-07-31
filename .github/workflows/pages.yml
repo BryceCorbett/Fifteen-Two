@@ -46,7 +46,7 @@ jobs:
             h1{font-size:24px} small{color:#9aa7bd}
           </style>
           <h1>Cribbage</h1>
-          <a href="cribbage_game.html"><b>▶ Play the game</b><br><small>You vs the AI (Easy or Hard), with end-of-game stats and CSV export.</small></a>
+          <a href="cribbage_game.html"><b>▶ Play the game</b><br><small>You vs the computer (Easy or Hard), with end-of-game stats and CSV export.</small></a>
           <a href="cribbage_dashboard.html"><b>📊 Analysis dashboard</b><br><small>Leads, crib throws, discard advisor, and a decision-by-decision game review.</small></a>
           HTML
 

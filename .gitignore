@@ -21,3 +21,12 @@ analysis/*.png
 
 # GitHub Pages build dir
 _site/
+
+# Experimental AI training / champion work (kept out of the game repo)
+ai-experiments/
+cribbage/learned.py
+fifteen_two.egg-info/
+
+# Node dependencies (only used for local browser-engine tests)
+node_modules/
+package-lock.json

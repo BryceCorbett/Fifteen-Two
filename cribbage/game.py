@@ -60,6 +60,7 @@ class Player:
     discard_fn: DiscardFn = strategy.choose_discard
     play_fn: PlayFn = strategy.choose_play
     name: str = "greedy"
+    context: Optional[dict] = None
 
 
 class Game:
@@ -95,6 +96,12 @@ class Game:
     def play_deal(self, dealer: int) -> DealRecord:
         deck = shuffled_deck(self.rng)
         pone = 1 - dealer
+
+        for idx, pl in enumerate(self.players):
+            if pl.context is not None:
+                pl.context["me"] = self.scores[idx]
+                pl.context["opp"] = self.scores[1 - idx]
+                pl.context["is_dealer"] = (idx == dealer)
 
         hands = [deck[0:6], deck[6:12]]
         starter = deck[12]

@@ -60,7 +60,7 @@ window.DASH = {
   ]
 };
 
-// Shared card logic used by Leads, Discard Advisor, and Game Review.
+// Shared card logic used by Leads, Discard Advisor, and Play By Play.
 window.CribJS = (function () {
   const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
   const SUITS = ["S","H","D","C"];
@@ -148,7 +148,7 @@ window.CribJS = (function () {
     return b;
   }
 
-  // "15:2  pairs:2  run:3" — compact non-zero summary for a breakdown object.
+  // "15:2  pairs:2  run:3": compact non-zero summary for a breakdown object.
   function breakdownText(b) {
     const parts = [];
     if (b.fifteens) parts.push("fifteens " + b.fifteens);
@@ -305,7 +305,7 @@ window.CribJS = (function () {
            pegMinimax, pegGrade, expectedShow, rng, sample };
 })();
 
-// Game-level analysis shared by the Game Review and Game Stats tabs: parse the
+// Game-level analysis shared by the Play By Play and Single Game Stats tabs: parse the
 // exported CSV, reconstruct each deal, and grade every decision.
 window.CribStats = (function (J, DASH) {
   const CRIB = DASH.crib, val = J.value;
@@ -530,7 +530,7 @@ window.CardPicker = (function () {
   function close() { overlay.style.display = "none"; cur = null; }
   function commit() {
     if (cur) {
-      // id is rank+suit (e.g. "12S"); build the card directly — parseCard wants a name token.
+      // id is rank+suit (e.g. "12S"); build the card directly; parseCard wants a name token.
       cur.input.value = sel.map(id => J.name({ rank: +id.slice(0, -1), suit: id.slice(-1) })).join(", ");
       cur.input.dispatchEvent(new Event("change", { bubbles: true }));
     }
@@ -560,7 +560,7 @@ window.CardPicker = (function () {
 
 ## Row
 
-::: {.card title="Leads — expected pegging points for each lead"}
+::: {.card title="Leads: expected pegging points for each lead"}
 
 ```{=html}
 <style>
@@ -655,14 +655,14 @@ window.CardPicker = (function () {
 
 ## Row
 
-::: {.card title="Your Crib — you throw → maximise"}
+::: {.card title="Your Crib: you throw → maximise"}
 ```{=html}
 <table class="hmt" id="heatOwn"></table>
 <div id="keyOwn" class="hmkey" style="margin-top:12px;color:#9aa7bd;font-size:13px;line-height:1.7;"></div>
 ```
 :::
 
-::: {.card title="Opponent's Crib — you throw → minimise"}
+::: {.card title="Opponent's Crib: you throw → minimise"}
 ```{=html}
 <table class="hmt" id="heatOpp"></table>
 <div id="keyOpp" class="hmkey" style="margin-top:12px;color:#9aa7bd;font-size:13px;line-height:1.7;"></div>
@@ -844,9 +844,9 @@ window.CardPicker = (function () {
 
 :::
 
-# Game Review
+# Play By Play
 
-::: {.card title="Review one deal — play-by-play & accuracy" #grCard}
+::: {.card title="Review one deal: play-by-play & accuracy" #grCard}
 
 ```{=html}
 <style>
@@ -884,7 +884,7 @@ window.CardPicker = (function () {
   #gr .gamebar input[type=file] { font-size:12px; max-width:230px; }
   #gr .gamebar b { color:var(--ink, #e8edf5); }
   /* Discard picker: two dropdowns (pick 2 of the 6 hand cards), each styled
-     exactly like the Dealer dropdown — full width, stacked. */
+     exactly like the Dealer dropdown, full width, stacked. */
   #gr .dpick { display:flex; flex-direction:column; gap:3px; }
   #gr .dpick select.dsel { width:100%; }
   #gr .dpick .hint { color:#9aa7bd; font-size:12px; }
@@ -1008,9 +1008,9 @@ window.CardPicker = (function () {
     h += "<div class='pegbar'>Count: <b>" + sim.count + "</b> &nbsp;·&nbsp; Pile: " +
          (sim.pile.length ? J.chips(sim.pile) : "<span class='muted'>(empty)</span>") + "</div>";
     if (sim.err) {
-      h += "<div style='color:#ff6f6f'>⚠ " + sim.err + " — press “Reset pegging”.</div>";
+      h += "<div style='color:#ff6f6f'>⚠ " + sim.err + ". Press “Reset pegging”.</div>";
     } else if (sim.done) {
-      h += "<div class='muted'>Pegging complete — all eight cards played.</div>";
+      h += "<div class='muted'>Pegging complete: all eight cards played.</div>";
     } else if (sim.awaiting !== null) {
       const t = sim.awaiting;
       h += "<div style='margin:4px 0'>Click the card <b>P" + t + (t === pone ? " (pone, leads)" : "") +
@@ -1055,9 +1055,9 @@ window.CardPicker = (function () {
     if (heels) H += "<div class='muted'>His heels: dealer P" + dealer + " +2 (Jack cut).</div>";
     H += "<div class='scroll'><table><tr><th>#</th><th>player</th><th>play</th><th class='num'>count</th><th class='num'>pts</th><th>note</th></tr>";
     let n = 0;
-    if (!sim.events.length) H += "<tr><td colspan='6' class='muted'>No plays yet — click cards above.</td></tr>";
+    if (!sim.events.length) H += "<tr><td colspan='6' class='muted'>No plays yet. Click cards above.</td></tr>";
     sim.events.forEach(st => {
-      if (st.reset)                { H += "<tr><td></td><td colspan='5' class='muted'>— reset (" + st.reset + ") —</td></tr>"; return; }
+      if (st.reset)                { H += "<tr><td></td><td colspan='5' class='muted'>· reset (" + st.reset + ") ·</td></tr>"; return; }
       if (st.go !== undefined)     { H += "<tr><td></td><td>P" + st.go + "</td><td class='muted'>go</td><td class='num'>+1</td><td></td><td class='muted'>go point</td></tr>"; return; }
       if (st.sayGo !== undefined)  { H += "<tr><td></td><td>P" + st.sayGo + "</td><td class='muted'>go</td><td></td><td></td><td class='muted'>can't play</td></tr>"; return; }
       if (st.lastcard !== undefined){ H += "<tr><td></td><td>P" + st.lastcard + "</td><td class='muted'>last card</td><td class='num'>+1</td><td></td><td></td></tr>"; return; }
@@ -1085,29 +1085,31 @@ window.CardPicker = (function () {
     const expP = J.expectedShow(kept[pone], false);
     const expD = J.expectedShow(kept[dealer], false), expC = J.expectedShow(d0.concat(d1), true);
     const lk = (a, e) => (a - e >= 0 ? "+" : "") + (a - e).toFixed(1);
-    H += "<div class='muted' style='margin-top:6px'>Luck on the cut — " +
+    H += "<div class='muted' style='margin-top:6px'>Luck on the cut: " +
       "P" + pone + ": " + lk(bdPone.total, expP) + " vs expected " + expP.toFixed(1) + "; " +
       "P" + dealer + ": " + lk(bdDeal.total + bdCrib.total, expD + expC) +
       " vs expected " + (expD + expC).toFixed(1) + " (hand + crib).</div>";
 
     const pegPts = sim.pegPts, pegLoss = sim.pegLoss;
+    const showCounted = sim.done;
     const dealTot = [];
-    dealTot[pone] = pegPts[pone] + showP[pone];
-    dealTot[dealer] = pegPts[dealer] + showP[dealer] + cribShow + heels;
-    // real running board for a loaded game = score before this deal + this deal's points
+    dealTot[pone] = pegPts[pone] + (showCounted ? showP[pone] : 0);
+    dealTot[dealer] = pegPts[dealer] + heels + (showCounted ? showP[dealer] + cribShow : 0);
     const cumulative = curStart ? [curStart[0] + dealTot[0], curStart[1] + dealTot[1]] : null;
+    const whenTxt = showCounted ? "after this deal" : "so far";
     const pegRow = (p, label) => {
       const boardVal = cumulative ? cumulative[p] : dealTot[p];   // the bar shows game position when known
       const pct = Math.max(0, Math.min(100, boardVal / 121 * 100));
       const col = p === 0 ? "#5ad07f" : "#5aa9ff";
-      const src = p === dealer
-        ? (pegPts[p] + " peg + " + showP[p] + " hand + " + cribShow + " crib" + (heels ? " + " + heels + " heels" : ""))
-        : (pegPts[p] + " peg + " + showP[p] + " hand");
+      const parts = [pegPts[p] + " peg"];
+      if (p === dealer && heels) parts.push(heels + " heels");
+      if (showCounted) { parts.push(showP[p] + " hand"); if (p === dealer) parts.push(cribShow + " crib"); }
+      const src = parts.join(" + ");
       const head = cumulative
-        ? "<b style='color:" + col + "'>" + cumulative[p] + "</b> / 121 after this deal <span style='opacity:.8'>(+" + dealTot[p] + ": " + src + ")</span>"
-        : "<b style='color:" + col + "'>" + dealTot[p] + "</b> this deal (" + src + ")";
+        ? "<b style='color:" + col + "'>" + cumulative[p] + "</b> / 121 " + whenTxt + " <span style='opacity:.8'>(+" + dealTot[p] + ": " + src + ")</span>"
+        : "<b style='color:" + col + "'>" + dealTot[p] + "</b> " + (showCounted ? "this deal" : "so far") + " (" + src + ")";
       return "<div style='margin:8px 0'>" +
-        "<div class='muted' style='margin-bottom:3px'>" + label + " — " + head + "</div>" +
+        "<div class='muted' style='margin-bottom:3px'>" + label + ": " + head + "</div>" +
         "<div style='position:relative;height:16px;background:#10151f;border:1px solid #2a3447;border-radius:8px'>" +
         "<div style='position:absolute;left:" + (91 / 121 * 100) + "%;top:-3px;bottom:-3px;width:2px;background:#ff6f6f' title='skunk line (91)'></div>" +
         "<div style='position:absolute;left:0;top:0;bottom:0;width:" + pct + "%;background:" + col + ";border-radius:7px;opacity:.85'></div>" +
@@ -1117,7 +1119,7 @@ window.CardPicker = (function () {
       (cumulative ? "running game score" : "points this deal") + " toward 121; red line = skunk at 91)</span></h4>";
     H += pegRow(0, "Player 0") + pegRow(1, "Player 1");
 
-    H += "<h4>Decision quality <span class='muted' style='font-weight:400'>(expected points lost — lower is better)</span></h4>";
+    H += "<h4>Decision quality <span class='muted' style='font-weight:400'>(expected points lost, lower is better)</span></h4>";
     H += "<div class='muted' style='margin-bottom:4px'>This deal</div><div>";
     [0, 1].forEach(p => {
       const tot = dg[p].loss + pegLoss[p];
@@ -1127,8 +1129,9 @@ window.CardPicker = (function () {
            "<span class='muted'>(" + dg[p].loss.toFixed(2) + " discard / " + pegLoss[p].toFixed(2) + " peg) · quality " + acc.toFixed(0) + "</span></span>";
     });
     H += "</div>";
-    // Game-to-date totals (loaded games only): sum losses over every deal up to here.
-    if (cumulative && loadedDeals) {
+    // Game-to-date totals: sum losses over every deal up to here (only when
+    // reviewing a saved deal, not the blank slot for entering the next one).
+    if (cumulative && loadedDeals && dealIdx < loadedDeals.length) {
       const cumDisc = [0, 0], cumPeg = [0, 0];
       for (let i = 0; i <= dealIdx && i < loadedDeals.length; i++) {
         const gi = loadedDeals[i]; if (!gi || !gi.reviewable) continue;
@@ -1147,7 +1150,7 @@ window.CardPicker = (function () {
       });
       H += "</div>";
     }
-    H += "<div class='muted' style='margin-top:8px'>" + (sim.done ? "" : "Pegging in progress — figures reflect the plays so far. ") +
+    H += "<div class='muted' style='margin-top:8px'>" + (sim.done ? "" : "Pegging in progress. Figures reflect the plays so far. ") +
          "Points lost = expected points given up vs the best option (the objective measure). Pegging 'best' is exact " +
          "perfect-information minimax over both known hands (matches the Python analyzer); the discard grade's crib term " +
          "uses the average table. Quality = 100*exp(-loss/2.5) is an optional relative index.</div>";
@@ -1161,6 +1164,7 @@ window.CardPicker = (function () {
     $("grMsg").textContent = "";
     if (s.sig !== sigPrev) { recorded = []; sigPrev = s.sig; }   // new deal -> fresh pegging
     const sim = simulate(s.kept, s.dealer);
+    curStart = currentScoreStart();
     $("grPeg").innerHTML = renderPeg(sim, s.dealer);
     $("grOut").innerHTML = renderOut(sim, s);
   }
@@ -1198,7 +1202,6 @@ window.CardPicker = (function () {
       box.querySelectorAll("select").forEach(s => s.onchange = () => {
         const vals = Array.from(box.querySelectorAll("select")).map(x => x.value).filter(Boolean);
         $("grD" + p).value = [...new Set(vals)].map(nameOf).join(",");
-        curStart = null;                                   // editing breaks the loaded-game link
         render();
       });
     });
@@ -1212,13 +1215,13 @@ window.CardPicker = (function () {
   };
   ["grH0", "grH1", "grCut", "grD0", "grD1", "grDealer"].forEach(id => {
     const el = $(id);
-    const onEdit = () => { curStart = null; render(); };   // editing breaks the loaded-game link
+    const onEdit = () => render();
     el.addEventListener("change", onEdit); el.addEventListener("input", onEdit);
   });
 
   // Load a whole game CSV and step through every deal (reusing the single review).
   let loadedDeals = null, dealIdx = 0, loadedCsvText = "";
-  let curStart = null;   // cumulative game score [you, ai] BEFORE the deal on screen (CSV games only)
+  let curStart = null;   // running score [you, computer] BEFORE the deal on screen (null in single-deal review)
 
   // Parse a loaded deal's name tokens into card objects (no DOM).
   function dealParsed(g) {
@@ -1229,8 +1232,38 @@ window.CardPicker = (function () {
     return { h0, h1, d0, d1, cut, dealer: g.dealer, kept };
   }
 
+  function dealTotals(g) {
+    const dp = dealParsed(g);
+    const sm = simulate(dp.kept, dp.dealer, g.plays);
+    const pone = 1 - dp.dealer, heels = dp.cut.rank === 11 ? 2 : 0;
+    const t = [0, 0];
+    t[pone] = sm.pegPts[pone] + J.scoreHand(dp.kept[pone], dp.cut, false);
+    t[dp.dealer] = sm.pegPts[dp.dealer] + J.scoreHand(dp.kept[dp.dealer], dp.cut, false)
+                 + J.scoreHand(dp.d0.concat(dp.d1), dp.cut, true) + heels;
+    return t;
+  }
+  function scoreBefore(idx) {
+    const list = loadedDeals || [], s = [0, 0];
+    for (let i = 0; i < idx && i < list.length; i++) {
+      const g = list[i];
+      if (!g || !g.reviewable) continue;
+      const t = dealTotals(g);
+      s[0] += t[0]; s[1] += t[1];
+    }
+    return s;
+  }
+  function currentScoreStart() {
+    const list = loadedDeals || [];
+    if (!list.length) return null;
+    if (dealIdx < list.length) {
+      const g = list[dealIdx];
+      return g.scoreStart || scoreBefore(dealIdx);
+    }
+    return scoreBefore(list.length);
+  }
+
   // CSV parsing + deal reconstruction live once in window.CribStats (shared with
-  // the Game Stats tab) so the two tabs can never disagree.
+  // the Single Game Stats tab) so the two tabs can never disagree.
   const parseCsv = window.CribStats.parseCsv;
   const reconstructDeals = window.CribStats.reconstructDeals;
 
@@ -1251,10 +1284,10 @@ window.CardPicker = (function () {
     const g = loadedDeals[dealIdx];
     curStart = g.scoreStart || null;                      // show the real running board for CSV games
     $("grNav").innerHTML = "<b>Deal " + g.no + "</b> of " + total +
-      " — " + (g.dealer === 0 ? "P0" : "P1") + " deals";
+      " · " + (g.dealer === 0 ? "P0" : "P1") + " deals";
     $("grPrev").disabled = dealIdx === 0; $("grNext").disabled = false;
     if (!g.reviewable) {
-      $("grMsg").textContent = "Deal " + g.no + " was incomplete (game ended) — not enough cards to review.";
+      $("grMsg").textContent = "Deal " + g.no + " was incomplete (game ended). Not enough cards to review.";
       $("grPeg").innerHTML = ""; $("grOut").innerHTML = ""; return;
     }
     $("grH0").value = g.hands[0].join(","); $("grH1").value = g.hands[1].join(",");
@@ -1268,7 +1301,7 @@ window.CardPicker = (function () {
   // Snapshot the current inputs as a deal, append it, then blank for the next.
   function saveDeal() {
     const s = parseSetup();
-    if (!s.ok) { $("grMsg").textContent = "Finish this deal first — " + s.msg; return; }
+    if (!s.ok) { $("grMsg").textContent = "Finish this deal first: " + s.msg; return; }
     if (!loadedDeals) loadedDeals = [];
     const g = {
       no: loadedDeals.length + 1, dealer: s.dealer,
@@ -1295,7 +1328,7 @@ window.CardPicker = (function () {
       const kept = [hand[0].filter(c => !dd[0].some(x => x.id === c.id)),
                     hand[1].filter(c => !dd[1].some(x => x.id === c.id))];
       const push = (e, p, det) => rows.push([e, g.no, p === null ? "" : p, det, score[0], score[1]]);
-      push("deal", dealer, (dealer === 0 ? "you" : "AI") + " deal");
+      push("deal", dealer, (dealer === 0 ? "you" : "Computer") + " deal");
       push("discard", 0, g.discards[0].join(" ")); push("discard", 1, g.discards[1].join(" "));
       push("cut", null, g.cut);
       if (cut.rank === 11) { score[dealer] += 2; push("heels", dealer, "+2"); }
@@ -1348,9 +1381,9 @@ window.CardPicker = (function () {
 
 :::
 
-# Game Stats
+# Single Game Stats
 
-::: {.card title="Game stats — drop a game CSV for a full breakdown" #gsCard}
+::: {.card title="Single game stats: drop a game CSV for a full breakdown" #gsCard}
 
 ```{=html}
 <style>
@@ -1377,7 +1410,7 @@ window.CardPicker = (function () {
     <label>Load game CSV <input type="file" id="gsCsv" accept=".csv,text/csv"></label>
     <span id="gsMsg" class="muted"></span>
   </div>
-  <div id="gsOut" class="muted">Drop a CSV exported from the game (or downloaded from the Game Review) to get a full statistical breakdown — points by source, luck, decision efficiency, biggest mistakes, highlights, and a deal-by-deal table.</div>
+  <div id="gsOut" class="muted">Drop a CSV exported from the game (or downloaded from Play By Play) to get a full statistical breakdown: points by source, luck, decision efficiency, biggest mistakes, highlights, and a deal-by-deal table.</div>
 </div>
 
 <script>
@@ -1406,9 +1439,9 @@ window.CardPicker = (function () {
     const skunk = Math.min(t.final[0], t.final[1]) < 91;
 
     const r3 = (name, a, b) => "<tr><td>" + name + "</td><td class='num cyou'>" + a + "</td><td class='num cai'>" + b + "</td></tr>";
-    let H = "<div class='gshero'><b>Final — P0 " + t.final[0] + " · P1 " + t.final[1] + "</b> &nbsp;·&nbsp; " +
+    let H = "<div class='gshero'><b>Final: P0 " + t.final[0] + " · P1 " + t.final[1] + "</b> &nbsp;·&nbsp; " +
       "<b style='color:" + (winner === 0 ? "#5ad07f" : "#5aa9ff") + "'>P" + winner + " wins" +
-      (winDeal ? " (deal " + winDeal + ")" : "") + (skunk ? " — skunk! 🦨" : "") + "</b></div>";
+      (winDeal ? " (deal " + winDeal + ")" : "") + (skunk ? " · skunk! 🦨" : "") + "</b></div>";
 
     H += "<h4>Points by source</h4><table class='gst'><tr><th>source</th><th class='num'>P0</th><th class='num'>P1</th></tr>";
     H += r3("Pegging", t.src[0].peg, t.src[1].peg) + r3("Hand (show)", t.src[0].hand, t.src[1].hand) +
@@ -1431,7 +1464,7 @@ window.CardPicker = (function () {
     H += "<h4>At a glance</h4><div class='muted'>" + t.nDeals + " deals · " + t.heelsCount + " his-heels · " +
          "avg " + ((t.final[0] + t.final[1]) / t.nDeals).toFixed(1) + " combined points per deal</div>";
 
-    const hi = (b, label) => (b && b.pts >= 0) ? "<div class='gshi'>" + label + ": <b>" + b.pts + " pts</b> — P" + b.who +
+    const hi = (b, label) => (b && b.pts >= 0) ? "<div class='gshi'>" + label + ": <b>" + b.pts + " pts</b> · P" + b.who +
       " (deal " + b.deal + ") · " + J.chips(b.cards) + J.chip(b.cut) + "</div>" : "";
     H += "<h4>Highlights</h4>" + hi(t.bestHand, "Best hand") + hi(t.bestCrib, "Best crib");
 
@@ -1443,6 +1476,402 @@ window.CardPicker = (function () {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     const r = new FileReader(); r.onload = () => report(String(r.result)); r.readAsText(f);
   };
+})();
+</script>
+```
+
+:::
+
+# Career Stats
+
+::: {.card title="Career stats: your numbers and mistakes across every game you've played" #miCard}
+
+```{=html}
+<style>
+  #miCard .card-body { display:block !important; overflow:auto; }
+  #mi { width:100%; font-size:13px; }
+  #mi .mibar { position:relative; margin-bottom:10px;
+               padding:12px 12px 30px; border:1px solid #2a3447; border-radius:10px; background:#141a26; }
+  #mi .mibar-inner { width:fit-content; max-width:100%; margin:0 auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
+  #mi .mibar-inner > label { display:inline-flex; align-items:center; gap:6px; }
+  #mi .mibar input[type=file] { font-size:12px; max-width:230px; }
+  #mi label { color:#cdd6e6; display:flex; align-items:center; gap:6px; }
+  #mi input[type=file] { font-size:12px; max-width:220px; }
+  #mi h4 { margin:16px 0 6px; color:#cdd6e6; font-size:14px; }
+  #mi .mihero { font-size:15px; padding:10px 12px; border:1px solid #2a3447; border-radius:10px;
+                background:#202a3b; margin-bottom:10px; }
+  #mi .mit { border-collapse:collapse; width:100%; max-width:560px; }
+  #mi .mit th, #mi .mit td { padding:4px 10px; border-bottom:1px solid #2a3447; text-align:left; }
+  #mi .mit td.num, #mi .mit th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  #mi .miex { background:#202a3b; border:1px solid #2a3447; border-radius:10px; padding:8px 12px; margin:5px 0; }
+  #mi .muted { color:#9aa7bd; font-size:12.5px; }
+  #mi button { background:#2c7fb8; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-size:13px; cursor:pointer; }
+  #mi .miback { position:absolute; right:14px; bottom:9px; color:#9aa7bd; font-size:13px; text-decoration:none; }
+  #mi .miback:hover { color:#cdd6e6; }
+  @keyframes mifadein { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+  #mi .mifade { animation:mifadein .24s ease; }
+  #mi .mistat { background:#202a3b; border:1px solid #2a3447; border-left:3px solid #2c7fb8; border-radius:10px; padding:12px 14px; margin:7px 0; font-size:14.5px; }
+  #mi .michsub { color:#8ea2c0; font-size:12px; text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin:13px 0 6px; }
+  #mi .miintro { text-align:center; font-size:14px; color:#9aa7bd; font-weight:500; margin:0 0 10px; }
+  #mi .miintro b { color:#5cb0ea; }
+  #mi .mifilters { display:flex; gap:8px; justify-content:center; margin:0 0 8px; flex-wrap:wrap; }
+  #mi .mifilter { background:#202a3b; color:#cdd6e6; border:1px solid #2a3447; border-radius:20px;
+                  padding:7px 18px; font-size:13px; cursor:pointer; transition:background .12s, border-color .12s; }
+  #mi .mifilter:hover { border-color:#3a4d6b; }
+  #mi .mifilter.on { background:#2c7fb8; color:#fff; border-color:#2c7fb8; }
+  #mi .misides { display:flex; gap:8px; justify-content:center; margin:0 0 8px; }
+  #mi .miside { background:#202a3b; color:#cdd6e6; border:1px solid #2a3447; border-radius:18px; padding:6px 22px; font-size:13px; cursor:pointer; }
+  #mi .miside:hover { border-color:#3a4d6b; }
+  #mi .miside.on { background:#2c7fb8; color:#fff; border-color:#2c7fb8; }
+  #mi .mchart { margin:2px 0 8px; }
+  #mi .mcrow { display:flex; align-items:center; gap:10px; margin:4px 0; font-size:13px; }
+  #mi .mclabel { width:120px; color:#cdd6e6; }
+  #mi .mctrack { flex:1; height:16px; background:#0c1119; border:1px solid #2a3447; border-radius:6px; overflow:hidden; }
+  #mi .mcfill { display:block; height:100%; background:#2c7fb8; }
+  #mi .mcval { width:44px; text-align:right; font-variant-numeric:tabular-nums; color:#e8edf5; }
+  #mi .migrid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:6px; align-items:start; }
+  #mi .micol { min-width:0; display:flex; flex-direction:column; }
+  #mi .misvg { width:100%; height:auto; max-height:265px; background:#141a26; border:1px solid #2a3447; border-radius:10px; margin-bottom:6px; }
+  #mi .mtiles { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+  #mi .mtile { background:linear-gradient(180deg,#212d40,#19212f); border:1px solid #2a3447; border-radius:12px;
+               padding:18px 12px; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.3); cursor:pointer;
+               transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
+  #mi .mtile:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(0,0,0,.4); border-color:#3a4d6b; }
+  #mi .mtile.active { border-color:#2c7fb8; box-shadow:0 0 0 2px rgba(44,127,184,.45); }
+  #mi .miinfo { margin-top:10px; text-align:center; color:#cdd6e6; font-size:12.5px; min-height:18px;
+                background:#161d29; border:1px solid #2a3447; border-radius:10px; padding:9px 14px; }
+  #mi .miinfo::before { content:"\24D8"; color:#5cb0ea; font-weight:700; margin-right:6px; }
+  #mi .mihint { font-size:11px; color:#7f8ea6; text-transform:none; letter-spacing:0; font-weight:400; }
+  #mi .mtnum { font-size:32px; font-weight:800; color:#e8edf5; line-height:1.1; letter-spacing:-.01em; }
+  #mi .mtile.good .mtnum { color:#5ad07f; }
+  #mi .mtile.warn .mtnum { color:#e6b25a; }
+  #mi .mtile.accent .mtnum { color:#5aa9ff; }
+  #mi .mtlbl { font-size:12px; color:#9aa7bd; margin-top:4px; text-transform:uppercase; letter-spacing:.03em; }
+  #mi .micut { font-size:10px; color:#9aa7bd; text-transform:uppercase; letter-spacing:.04em; padding:0 2px; }
+  @media (max-width:760px) { #mi .migrid { grid-template-columns:1fr; } }
+  #mi .mifix { background:#182236; border:1px solid #2a3447; border-left:3px solid #5ad07f; border-radius:8px; padding:9px 12px; margin:6px 0; }
+  #mi .mifixh { font-size:13.5px; color:#e8edf5; margin-bottom:3px; }
+  #mi .mifixt { font-size:12.8px; color:#cdd6e6; line-height:1.5; }
+  #mi .mirank { display:inline-block; min-width:18px; height:18px; line-height:18px; text-align:center;
+                background:#2c7fb8; color:#fff; border-radius:50%; font-size:11px; font-weight:700; margin-right:4px; }
+</style>
+
+<div id="mi">
+  <div class="mibar">
+    <div class="mibar-inner">
+      <label>Open a saved file <input type="file" id="miFile" accept=".json,.csv,text/csv,application/json"></label>
+      <span id="miMsg" class="muted"></span>
+    </div>
+    <a class="miback" href="cribbage_game.html">← Back to the game</a>
+  </div>
+  <div id="miOut" class="muted">Your games load here automatically. If nothing shows up yet, play a game to the end, or open a file you saved.</div>
+</div>
+
+<script>
+(function () {
+  const J = window.CribJS, S = window.CribStats, CRIB = window.DASH.crib, $ = id => document.getElementById(id);
+  const HKEY = "fifteenTwo.record.v1";
+
+  function gradeDiscardDetailed(hand6, thrown2, isDealer) {
+    const held = new Set(hand6.map(c => c.id)), unseen = J.fullDeck().filter(c => !held.has(c.id));
+    const ev = (keep, thr) => {
+      let s = 0; for (const st of unseen) s += J.scoreHand(keep, st, false);
+      return s / unseen.length + (isDealer ? 1 : -1) * CRIB[thr[0].rank - 1][thr[1].rank - 1];
+    };
+    let best = -1e9, bestThr = null, chosen = 0;
+    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) {
+      const thr = [hand6[a], hand6[b]], keep = hand6.filter((_, i) => i !== a && i !== b);
+      const e = ev(keep, thr);
+      if (e > best) { best = e; bestThr = thr; }
+      if (thr.every(c => thrown2.some(x => x.id === c.id))) chosen = e;
+    }
+    return { loss: Math.max(best - chosen, 0), bestThrow: bestThr };
+  }
+
+  function pegBlundersP0(kept, dealer, playIds) {
+    const rem = [kept[0].slice(), kept[1].slice()];
+    let turn = 1 - dealer, pile = [], count = 0, last = null, idx = 0;
+    const out = [];
+    while (rem[0].length || rem[1].length) {
+      const opp = 1 - turn, legal = rem[turn].filter(c => count + J.value(c.rank) <= 31);
+      if (legal.length) {
+        if (idx >= playIds.length) break;
+        const card = rem[turn].find(c => c.id === playIds[idx++]);
+        if (!card || count + J.value(card.rank) > 31) break;
+        if (turn === 0) {
+          const g = J.pegGrade(rem, 0, pile, count, last, card);
+          if (g && g.loss > 0.005) {
+            out.push({ count, lead: pile.length === 0, chosen: card, best: g.best, loss: g.loss,
+                       chScored: J.pegPoints(pile.concat([card]), count + J.value(card.rank)),
+                       bestScored: J.pegPoints(pile.concat([g.best]), count + J.value(g.best.rank)),
+                       lastRank: pile.length ? pile[pile.length - 1].rank : null });
+          }
+        }
+        rem[turn] = rem[turn].filter(c => c.id !== card.id);
+        pile.push(card); count += J.value(card.rank); last = turn;
+        if (count === 31) { pile = []; count = 0; last = null; turn = opp; }
+        else if (!(rem[0].length || rem[1].length)) break;
+        else turn = opp;
+      } else {
+        const ol = rem[opp].filter(c => count + J.value(c.rank) <= 31);
+        if (!ol.length) { turn = last !== null ? 1 - last : opp; pile = []; count = 0; last = null; }
+        else turn = opp;
+      }
+    }
+    return out;
+  }
+
+  function pegCategory(b) {
+    const chCount = b.count + J.value(b.chosen.rank), bestCount = b.count + J.value(b.best.rank);
+    if (bestCount === 15 && chCount !== 15) return "missed15";
+    if (bestCount === 31 && chCount !== 31) return "missed31";
+    if (b.lastRank !== null && b.best.rank === b.lastRank && b.chosen.rank !== b.lastRank) return "missedpair";
+    if (b.bestScored - b.chScored >= 3) return "missedrun";
+    if (b.lead && b.chosen.rank === 5) return "led5";
+    return "other";
+  }
+  const PEG_LABEL = { missed15: "Missed a 15", missed31: "Missed a 31", missedpair: "Missed a pair",
+                      missedrun: "Missed a run", led5: "Led a 5 (risky)", other: "Gave up pegging points" };
+  const TIP = {
+    five: "Keep your 5s. A 5 makes fifteen with every 10, J, Q and K, so it's gold in your hand and in pegging. Only throw a 5 into your own crib, and even then, rarely.",
+    oppcrib: "When the crib belongs to the opponent, throw your widest, unconnected low cards (like a King and a 7). Avoid giving them 5s, pairs, or two cards within a couple of ranks of each other, since those build their runs and fifteens.",
+    missed15: "Take the 15 whenever you can during the play. It's 2 free points. Before you play, check whether a card makes the running count exactly 15.",
+    missed31: "If a card brings the count to exactly 31, play it. That's 2 points.",
+    missedpair: "Pair the last card played when you hold its match for 2 points (and if they pair back, you can make it three-of-a-kind for 6).",
+    missedrun: "Play a card that continues a run of three or more; you score a point for every card in the run.",
+    led5: "Don't lead a 5. The opponent almost always has a ten-card to make 15 for 2. Lead a 4 or lower (an Ace is safest).",
+    other: "Aim for the play that scores now while giving the opponent the least back. The Play By Play tab shows the best card for any spot so you can see why.",
+  };
+  function personalTip(cat, n) {
+    const t = n + " time" + (n === 1 ? "" : "s");
+    switch (cat) {
+      case "five": return "You threw away a 5 in " + t + ". Hold onto 5s: they make fifteen with every 10, Jack, Queen and King.";
+      case "oppcrib": return "You gave the opponent's crib useful cards " + t + ". When the crib is theirs, throw low cards that don't connect (like a King and a 7).";
+      case "missed15": return "You passed up a 15 during the play " + t + ". Making the count 15 is 2 free points, so grab it when you can.";
+      case "missed31": return "You missed landing on 31 " + t + ". Hitting exactly 31 is worth 2 points.";
+      case "missedpair": return "You skipped a pair during the play " + t + ". Pair the opponent's last card when you hold its match for 2 points.";
+      case "missedrun": return "You missed continuing a run " + t + ". Playing into a run of three or more scores a point per card.";
+      case "led5": return "You led a 5 into trouble " + t + ". Lead a 4 or lower; a 5 usually hands the opponent a 15.";
+      default: return "You gave the opponent easy pegging points " + t + ". Play the card that scores now and gives them the least back.";
+    }
+  }
+  const LOSS_LABEL = { missed15: "Missed 15s", missed31: "Missed 31s", missedpair: "Missed pairs",
+                       missedrun: "Missed runs", led5: "Led a 5", other: "Pegging give-aways",
+                       five: "Threw a 5", oppcrib: "Opponent's crib" };
+  function barChart(rows) {
+    const max = Math.max(1, ...rows.map(r => r.value));
+    let h = "<div class='mchart'>";
+    rows.forEach(r => {
+      const v = Number.isInteger(r.value) ? r.value : r.value.toFixed(1);
+      h += "<div class='mcrow'><span class='mclabel'>" + r.label + "</span>" +
+        "<span class='mctrack'><span class='mcfill' style='width:" + Math.round(100 * r.value / max) + "%'></span></span>" +
+        "<span class='mcval'>" + v + "</span></div>";
+    });
+    return h + "</div>";
+  }
+  function histogram(scores) {
+    const bk = [[0, 3, "0–3"], [4, 7, "4–7"], [8, 11, "8–11"], [12, 15, "12–15"], [16, 99, "16+"]];
+    return barChart(bk.map(b => ({ label: b[2], value: scores.filter(s => s >= b[0] && s <= b[1]).length })));
+  }
+  const HAND_BUCKETS = [[0, 4, "0–3"], [4, 8, "4–7"], [8, 12, "8–11"], [12, 16, "12–15"], [16, 999, "16+"]];
+  const LOSS_BUCKETS = [[0, 0.5, "0"], [0.5, 1.5, "1"], [1.5, 2.5, "2"], [2.5, 4, "3–4"], [4, 999, "5+"]];
+  function vhist(values, buckets, avgText) {
+    const total = values.length || 1;
+    const pct = buckets.map(b => 100 * values.filter(v => v >= b[0] && v < b[1]).length / total);
+    const max = Math.max(1, ...pct);
+    const W = 300, H = 172, L = 34, B = 30, T = 24, R = 10;
+    const iw = W - L - R, ih = H - T - B, cw = iw / buckets.length, mid = i => L + i * cw + cw / 2;
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="misvg" preserveAspectRatio="xMidYMid meet">';
+    s += '<defs><linearGradient id="mibarg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cb0ea"/><stop offset="1" stop-color="#2c7fb8"/></linearGradient></defs>';
+    s += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (H - B) + '" stroke="#2a3447"/>';
+    s += '<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="#2a3447"/>';
+    pct.forEach((p, i) => {
+      const bh = (ih - 16) * (p / max), x = L + i * cw + cw * 0.18, y = (H - B) - bh;
+      s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (cw * 0.64).toFixed(1) + '" height="' + Math.max(0, bh).toFixed(1) + '" rx="3" fill="url(#mibarg)"/>';
+      if (p >= 1) s += '<text x="' + mid(i).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" text-anchor="middle" font-size="8" fill="#9aa7bd">' + Math.round(p) + '%</text>';
+      s += '<text x="' + mid(i).toFixed(1) + '" y="' + (H - B + 12) + '" text-anchor="middle" font-size="9" fill="#9aa7bd">' + buckets[i][2] + '</text>';
+    });
+    s += '<text x="' + (L + iw / 2) + '" y="' + (H - 3) + '" text-anchor="middle" font-size="9" fill="#9aa7bd">Points</text>';
+    s += '<text x="11" y="' + (T + ih / 2) + '" text-anchor="middle" font-size="9" fill="#9aa7bd" transform="rotate(-90 11 ' + (T + ih / 2) + ')">% of hands</text>';
+    s += '<rect x="' + (W - R - 104) + '" y="3" width="102" height="18" rx="4" fill="#202a3b" stroke="#2a3447"/>';
+    s += '<text x="' + (W - R - 53) + '" y="15.5" text-anchor="middle" font-size="9.5" fill="#e8edf5">' + avgText + '</text>';
+    return s + '</svg>';
+  }
+
+  function analyze(gameList) {
+    const disc = [], peg = []; let totDisc = 0, totPeg = 0, deals = 0, games = 0, wins = 0, decided = 0, skunks = 0, winStreak = 0, curStreak = 0;
+    const stats = { peg: 0, hand: 0, crib: 0, heels: 0, handScores: [], cribScores: [], discLossHand: [], pegLossHand: [],
+                    jacksCut: 0, bestThrow: 0, nineteens: 0, best: { pts: -1 }, bestCrib: { pts: -1 } };
+    gameList.forEach(rows => {
+      let dl; try { dl = S.reconstructDeals(rows); } catch (e) { return; }
+      if (!dl.length) return;
+      games++;
+      const go = rows.find(r => r[0] === "game_over");
+      if (go) { decided++; if (+go[2] === 0) { wins++; curStreak++; if (curStreak > winStreak) winStreak = curStreak; if (+go[5] < 91) skunks++; } else curStreak = 0; }
+      dl.forEach(d => {
+        if (!d.reviewable) return;
+        const ds = S.dealStats(d);
+        if (!ds) return;
+        deals++;
+        if (ds.cut.rank === 11) stats.jacksCut++;
+        const h0 = d.hands[0].map(J.parseCard), t0 = d.discards[0].map(J.parseCard), isD0 = d.dealer === 0;
+        const gr = gradeDiscardDetailed(h0, t0, isD0); totDisc += gr.loss;
+        stats.discLossHand.push(gr.loss);
+        if (gr.loss < 0.5) stats.bestThrow++;
+        if (gr.loss >= 0.5) disc.push({ hand: h0, thrown: t0, best: gr.bestThrow, loss: gr.loss, isDealer: isD0 });
+        const kept = [0, 1].map(p => {
+          const thr = d.discards[p].map(J.parseCard);
+          return d.hands[p].map(J.parseCard).filter(c => !thr.some(x => x.id === c.id));
+        });
+        let pl = 0;
+        pegBlundersP0(kept, d.dealer, d.plays).forEach(b => { totPeg += b.loss; pl += b.loss; peg.push(Object.assign({ cat: pegCategory(b) }, b)); });
+        stats.pegLossHand.push(pl);
+        const hs = ds.dealer === 0 ? ds.dp : ds.pp;
+        stats.hand += hs; stats.handScores.push(hs); stats.peg += ds.pegPts[0];
+        if (hs === 0) stats.nineteens++;
+        if (hs > stats.best.pts) stats.best = { pts: hs, cards: ds.kept[0], cut: ds.cut };
+        if (ds.dealer === 0) {
+          stats.crib += ds.cp; stats.heels += ds.heels; stats.cribScores.push(ds.cp);
+          if (ds.cp > stats.bestCrib.pts) stats.bestCrib = { pts: ds.cp, cards: ds.crib4, cut: ds.cut };
+        }
+      });
+    });
+    return { disc, peg, totDisc, totPeg, deals, games, wins, decided, skunks, winStreak, stats };
+  }
+
+  function catTable(rows) {
+    let h = "<table class='mit'><tr><th>mistake</th><th class='num'>times</th><th class='num'>points lost</th></tr>";
+    rows.forEach(r => h += "<tr><td>" + r.label + "</td><td class='num'>" + r.n + "</td><td class='num'>−" + r.loss.toFixed(1) + "</td></tr>");
+    return h + "</table>";
+  }
+
+  function render(a, f) {
+    const nEasy = curList.filter(g => g.hard === false).length;
+    const nHard = curList.filter(g => g.hard === true).length;
+    let bar = "";
+    if (curList.length) {
+      const fb = (k, lbl, n) => "<button class='mifilter" + (f === k ? " on" : "") + "' data-f='" + k + "'>" + lbl + " (" + n + ")</button>";
+      bar = "<div class='mifilters'>" + fb("all", "All", curList.length) + fb("easy", "Easy", nEasy) + fb("hard", "Hard", nHard) + "</div>";
+    }
+    if (!a.deals) { $("miOut").innerHTML = "<div class='mifade'>" + bar + "<div class='muted' style='text-align:center;margin-top:14px'>No games with move data for this filter yet.</div></div>"; return; }
+    const st = a.stats;
+    const avgHand = st.handScores.length ? st.hand / st.handScores.length : 0;
+    const perGame = a.games ? (st.peg + st.hand + st.crib + st.heels) / a.games : 0;
+    const avgDisc = a.deals ? a.totDisc / a.deals : 0, avgPeg = a.deals ? a.totPeg / a.deals : 0;
+    const winPct = a.decided ? Math.round(100 * a.wins / a.decided) : null;
+    const bestThrowPct = a.deals ? Math.round(100 * st.bestThrow / a.deals) : 0;
+    const badge = v => "avg " + v.toFixed(1) + " pts/hand";
+    const tile = (num, label, tone, desc) => "<div class='mtile " + (tone || "") + "' data-desc=\"" + (desc || "") + "\"><div class='mtnum'>" + num + "</div><div class='mtlbl'>" + label + "</div></div>";
+    const shown = b => (b && b.pts >= 0) ? J.chips(b.cards) + " <span class='micut'>cut</span> " + J.chip(b.cut) + " &nbsp;=&nbsp; <b>" + b.pts + "</b>" : "—";
+
+    const flabel = f === "easy" ? "Easy " : f === "hard" ? "Hard " : "";
+    let H = bar + "<div class='miintro'>Based on your <b>" + a.games + "</b> " + flabel + "game" +
+      (a.games === 1 ? "" : "s") + " (" + a.deals + " hands).</div>";
+
+    const skunkPct = a.decided ? Math.round(100 * a.skunks / a.decided) : null;
+    const avgCrib = st.cribScores.length ? st.crib / st.cribScores.length : 0;
+
+    H += "<div class='migrid'><div class='micol'>";
+    H += "<div class='misides'>";
+    H += "<button class='miside" + (curSide === "hand" ? " on" : "") + "' data-side='hand'>Hand</button>";
+    H += "<button class='miside" + (curSide === "crib" ? " on" : "") + "' data-side='crib'>Crib</button>";
+    H += "</div>";
+    if (curSide === "hand") {
+      H += "<div class='michsub'>Best hand</div><div class='mistat'>" + shown(st.best) + "</div>";
+      H += "<div class='michsub'>Your hand scores</div>" + vhist(st.handScores, HAND_BUCKETS, badge(avgHand));
+    } else if (st.cribScores.length) {
+      H += "<div class='michsub'>Best crib</div><div class='mistat'>" + shown(st.bestCrib) + "</div>";
+      H += "<div class='michsub'>Your crib scores</div>" + vhist(st.cribScores, HAND_BUCKETS, badge(avgCrib));
+    } else {
+      H += "<div class='muted' style='margin-top:10px'>No crib data yet: you only get a crib on your own deals.</div>";
+    }
+    H += "</div><div class='micol'>";
+    H += "<div class='michsub'>Your numbers <span class='mihint'>· Tap a box to see what it means</span></div><div class='mtiles'>";
+    H += tile(winPct === null ? "—" : winPct + "%", "win rate", winPct !== null && winPct >= 50 ? "good" : "warn",
+      "How often you win your games.");
+    H += tile(skunkPct === null ? "—" : skunkPct + "%", "skunk rate", skunkPct !== null && skunkPct >= 25 ? "good" : "accent",
+      "How often you win big: beating the other player while they're stuck under 91 (a 'skunk').");
+    H += tile(a.winStreak, "best streak", a.winStreak >= 3 ? "good" : "accent",
+      "Your longest run of games won in a row.");
+    H += tile(bestThrowPct + "%", "best throw picked", bestThrowPct >= 70 ? "good" : "warn",
+      "How often you make the best throw to the crib. Higher is better.");
+    H += tile(avgDisc.toFixed(1), "lost throwing / hand", "warn",
+      "Points you waste each hand by throwing the wrong cards. Lower is better.");
+    H += tile(avgPeg.toFixed(1), "lost pegging / hand", "warn",
+      "Points you lose each hand during the play. Lower is better.");
+    H += tile(Math.round(st.heels / 2), "your heels", "accent",
+      "How many times you cut a Jack while dealing. That's 2 free points each.");
+    H += tile(st.nineteens, "0-point hands", "accent",
+      "How many of your hands scored nothing.");
+    H += "</div>";
+    H += "<div id='miInfo' class='miinfo'>Tap any box above to see what it means.</div>";
+    H += "</div></div>";
+
+    $("miOut").innerHTML = "<div class='mifade'>" + H + "</div>";
+  }
+
+  let curList = [], curFilter = "all", curSide = "hand";
+  function fromRecord(rec) { return (rec && rec.games ? rec.games : []).map(g => ({ rows: g.moves || [], hard: g.hard })); }
+  function show() {
+    const filtered = curList.filter(g => curFilter === "all" || g.hard === (curFilter === "hard"));
+    render(analyze(filtered.map(g => g.rows)), curFilter);
+  }
+  function present(all) {
+    const wm = (all || []).filter(g => g && g.rows && g.rows.length);
+    if (wm.length) { $("miMsg").textContent = ""; curList = wm; curFilter = "all"; show(); return true; }
+    $("miMsg").textContent = (all && all.length)
+      ? "Found " + all.length + " game(s), but they don't have move-by-move data yet; that's only saved for games played after the latest update. Play a new game to the end, then try again."
+      : "No games found. Play a game first, or open a file you saved with “Export all games (JSON)”.";
+    return false;
+  }
+
+  $("miFile").onchange = e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const txt = String(r.result);
+      let list = null;
+      try {
+        const obj = JSON.parse(txt);
+        if (obj && obj.games) list = fromRecord(obj);
+        else if (Array.isArray(obj)) list = obj.map(g => ({ rows: (g && g.moves) ? g.moves : g, hard: g && g.hard }));
+      } catch (err) { list = [{ rows: S.parseCsv(txt), hard: undefined }]; }
+      present(list || []);
+    };
+    r.readAsText(f);
+  };
+
+  function autoLoad() {
+    let rec; try { rec = JSON.parse(localStorage.getItem(HKEY)); } catch (e) { rec = null; }
+    const all = fromRecord(rec);
+    if (all.length) present(all);
+  }
+  function activateIfRequested() {
+    const h = (location.hash || "").toLowerCase();
+    if (!(h.includes("career") || h.includes("history") || h.includes("insight"))) return;
+    const link = document.getElementById("tab-career-stats")
+      || document.querySelector('[data-bs-target="#career-stats"]')
+      || document.getElementById("tab-history-review")
+      || document.getElementById("tab-match-insights");
+    if (link) link.click();
+  }
+  $("miOut").addEventListener("click", (e) => {
+    const fb = e.target.closest(".mifilter");
+    if (fb) { curFilter = fb.dataset.f; show(); return; }
+    const sb = e.target.closest(".miside");
+    if (sb) { curSide = sb.dataset.side; show(); return; }
+    const t = e.target.closest(".mtile");
+    if (!t || !t.dataset.desc) return;
+    const info = $("miInfo");
+    if (info) {
+      const lbl = t.querySelector(".mtlbl") ? t.querySelector(".mtlbl").textContent : "";
+      info.innerHTML = "<b>" + (lbl.charAt(0).toUpperCase() + lbl.slice(1)) + ":</b> " + t.dataset.desc;
+    }
+    $("miOut").querySelectorAll(".mtile.active").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+  });
+  autoLoad();
+  window.addEventListener("load", activateIfRequested);
 })();
 </script>
 ```

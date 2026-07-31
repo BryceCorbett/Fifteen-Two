@@ -1,4 +1,4 @@
-// Headless AI strength test: smart (expectimax) pegging vs greedy, both using
+// Headless computer strength test: smart (expectimax) pegging vs greedy, both using
 // the same exact EV discard, reported with a 95% Wilson interval. The engine is
 // loaded straight from cribbage_game.html, so it tests the shipped code.
 //
@@ -84,7 +84,7 @@ function main() {
   }
   const rate = smartWins / games, [lo, hi] = wilson(smartWins, games);
   const sig = lo > 0.5 ? "SIGNIFICANT edge" : (hi < 0.5 ? "worse" : "not significant");
-  console.log(`smart (expectimax, ${samples} samples) vs greedy — ${games} games`);
+  console.log(`smart (expectimax, ${samples} samples) vs greedy (${games} games)`);
   console.log(`  smart wins: ${smartWins} (${(rate * 100).toFixed(1)}%, 95% CI ${(lo * 100).toFixed(1)}-${(hi * 100).toFixed(1)}%)`);
   console.log(`  ${sig};  ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }

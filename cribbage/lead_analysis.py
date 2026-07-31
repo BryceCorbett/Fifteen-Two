@@ -1,7 +1,7 @@
 """Lead analysis: rank each opening lead by the opponent's expected pegging.
 
 You lead "in the blind", so opponent hands are averaged over the unseen cards
-(uniform sampling — real opponents keep stronger cards, so treat as a baseline)."""
+(uniform sampling; real opponents keep stronger cards, so treat as a baseline)."""
 
 from __future__ import annotations
 

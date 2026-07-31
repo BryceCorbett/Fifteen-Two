@@ -1,5 +1,5 @@
 """A challenger to the greedy baseline: same exact-EV discard, but pegging with
-one ply of defence — it subtracts the points it expects to hand the opponent on
+one ply of defence: it subtracts the points it expects to hand the opponent on
 their immediate reply, so it avoids scoring 2 while setting up a bigger answer."""
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Cross-engine parity + data-drift guards. The scoring/pegging logic exists in
 three self-contained copies (Python, dashboard JS, game JS); these tests assert
-they never disagree — crib table (Python == CSV == both JS literals) and
+they never disagree: crib table (Python == CSV == both JS literals) and
 scoreHand/pegPoints/pegMinimax (game JS == Python via Node)."""
 
 from __future__ import annotations
