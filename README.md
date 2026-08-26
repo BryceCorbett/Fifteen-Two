@@ -4,13 +4,13 @@ A 2-player, 121-point playable browser game with an interactive analysis dashboa
 strong computer opponent, then review any game play-by-play, like a
 chess engine.
 
-**▶ Live:** https://brycecorbett.github.io/Fifteen-Two/
-&nbsp;·&nbsp; [Play the game](https://brycecorbett.github.io/Fifteen-Two/cribbage_game.html)
-&nbsp;·&nbsp; [Analysis dashboard](https://brycecorbett.github.io/Fifteen-Two/cribbage_dashboard.html)
+**▶ Live:** https://bryce-corbett.github.io/Fifteen-Two/
+&nbsp;·&nbsp; [Play the game](https://bryce-corbett.github.io/Fifteen-Two/cribbage_game.html)
+&nbsp;·&nbsp; [Analysis dashboard](https://bryce-corbett.github.io/Fifteen-Two/cribbage_dashboard.html)
 
 ## Browser Game
 
-Open [the game](https://brycecorbett.github.io/Fifteen-Two/cribbage_game.html)
+Open [the game](https://bryce-corbett.github.io/Fifteen-Two/cribbage_game.html)
 (or the `cribbage_game.html` file) and play. 
 
 - **Choose your opponent.** *Easy* pegs greedily; *Hard* plans ahead (sampled
@@ -24,7 +24,7 @@ Open [the game](https://brycecorbett.github.io/Fifteen-Two/cribbage_game.html)
 
 ## Dashboard
 
-The [analysis dashboard](https://brycecorbett.github.io/Fifteen-Two/cribbage_dashboard.html)
+The [analysis dashboard](https://bryce-corbett.github.io/Fifteen-Two/cribbage_dashboard.html)
 allows you to review games, get advice on what to lead, and see your match history and stats. On the live site it reads your saved games
 automatically; if you open the files locally instead, use **Export all to
 dashboard** in the game to save a file, then load it in *Career Stats*.
